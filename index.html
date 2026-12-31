@@ -160,6 +160,7 @@ dialog h2{font-size:17px;margin:0 0 8px}
  #calb{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#days button{aspect-ratio:.86;font-size:14px}
  #mo{margin-right:12px;margin-top:60px}
 }
+@media(min-width:900px),(hover:hover) and (pointer:fine){.row,#panel .row{flex-wrap:wrap;overflow:visible}#panel,#calb,dialog{scrollbar-width:thin;scrollbar-color:var(--mid) transparent}}
 #hcl{display:none}@media(min-width:900px){#hcl{display:grid}}
 </style>
 <div class="tb" id="tl"><button id="date" aria-expanded="false"></button><div class="seg"><button data-v="b">양면</button><button data-v="s">단면</button></div></div>
@@ -855,6 +856,7 @@ function panel(){
       if(q.s){h+=lab('그림 칸')+`<div class="row">${Array.from({length:q.s},(_,i)=>`<button data-slot="${i}" ${pr(i==act1)}>${q.s>1?i+1+'번 칸':'그림'}${o.src?.[i]?' (있음)':''}</button>`).join('')}<button id="unslot">이 칸 비우기</button></div>`+(o.kind=='strip'?`<div class="row"><button data-cz="0.87">사진 작게</button><button data-cz="1.15">사진 크게</button></div>`:'')+(q.s?lab('아래 그림을 누르면 칸에 들어갑니다'):'')+load+lib();if(o.kind=='strip')h+=lab('빈 칸 무늬')+pats(o.pat)}}
     h+=(q?lab('새 카드 붙이기'):'')+`<div class="kinds">${Object.keys(K).map(k=>`<button class="kind" data-kind="${k}"><canvas width="148" height="120"></canvas>${K[k].n}</button>`).join('')}</div>`}
   P.innerHTML=h;if(tab=='paper')P.querySelectorAll('[data-pg]').forEach(b=>{const k=b.dataset.pg;paste(b.firstChild,shot(D+k,k==sfx?last:days.get(D+k),156,208))});P.scrollTop=keepS[0];P.querySelectorAll('.row').forEach((r,i)=>r.scrollLeft=keepS[i+1]||0);
+  const on=P.querySelector('.chips [aria-pressed=true]');if(on){const q=on.parentNode;q.scrollLeft=on.offsetLeft-q.offsetLeft-(q.clientWidth-on.offsetWidth)/2}
   if($('msg'))$('msg').textContent=note||(pics.size?'':'불러온 그림이 여기에 모입니다.');
   if(tab=='text')$('txt').value=mine?o.text:'';
   P.querySelectorAll('[data-f]').forEach(e=>e.value=o[e.dataset.f]||'');checks();
