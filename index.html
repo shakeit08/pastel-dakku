@@ -169,6 +169,8 @@ dialog h2{font-size:17px;margin:0 0 8px}
 #hcl{display:none}@media(min-width:900px){#hcl{display:grid}}
 input.gcol{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:none;flex:none;cursor:pointer}input.gcol::-webkit-color-swatch-wrapper{padding:3px}input.gcol::-webkit-color-swatch{border:0;border-radius:9px}
 .bds button{width:46px;height:46px;min-height:0;padding:4px;border:0;border-radius:12px;background:var(--soft);flex:none}.bds img{width:100%;height:100%;object-fit:contain;display:block}.bdl{max-height:170px}@media(min-width:900px),(hover:hover) and (pointer:fine){#panel .row.bdl{overflow-y:auto;scrollbar-width:thin}}
+#gp{position:fixed;z-index:30;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 20px);padding:7px 7px 7px 14px;border-radius:16px;background:var(--card);box-shadow:0 6px 24px #0003;font-size:14px;line-height:1.35}#gp[hidden]{display:none}#gp button{min-height:40px;padding:0 12px;white-space:nowrap}#gpx{width:36px;padding:0!important;border:0;background:none}
+#gd p,#gdo p{margin:0 0 12px;line-height:1.55;overflow-wrap:anywhere}#gst:empty{display:none}#gbs,#gdo form{display:grid;gap:8px;margin-bottom:12px}#gold{border-top:1px solid var(--line);padding-top:14px;margin-bottom:12px}#gd [hidden]{display:none}.gr{display:flex;align-items:center;gap:12px;margin-bottom:8px}.gr canvas{width:54px;height:72px;border-radius:8px;background:var(--soft)}.gr span{flex:1;font-size:14px;line-height:1.45}
 </style>
 <div class="tb" id="tl"><button id="date" aria-expanded="false"></button><div class="seg"><button data-v="b">양면</button><button data-v="s">단면</button></div></div>
 <div class="tb" id="tr"><button id="undo" aria-label="취소" title="취소"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 8h-2"/></svg></button><button id="redo" aria-label="다시" title="다시"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0 0 8h2"/></svg></button><button id="save" aria-label="이미지로 저장" title="이미지로 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button id="more" aria-label="더 보기" title="더 보기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>
@@ -665,7 +667,127 @@ function chrome(){$('frm').hidden=S.kind=='diary';if(fmode&&S.kind=='diary')fram
 const rq=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
 async function openDb(){const r=indexedDB.open('pastel-dakku',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('pic',{keyPath:'id'})};return rq(r)}
 const os=(n,m='readwrite')=>db.transaction(n,m).objectStore(n);
-function put(k,v){try{db&&os('kv').put(v,k)}catch{}}
+/* ---- 구글 드라이브 연동. 내용은 로그인한 사람의 드라이브에 있는 앱 전용 공간에만 저장된다 ---- */
+const GID='',SCOPE='https://www.googleapis.com/auth/drive.appdata',SKEY='dakku-sync',LAB='pg-old';
+let sy=(()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch{}})()||{m:{}},tok=null,busy=false,again=false,soon=0,stat='',late=0;
+addEventListener('storage',e=>{if(e.key==SKEY)try{sy=JSON.parse(e.newValue)||{m:{}}}catch{}});
+const putSy=()=>{try{localStorage.setItem(SKEY,JSON.stringify(sy))}catch{}};
+try{const q=JSON.parse(localStorage.getItem(SKEY+'-t'));if(q?.exp>Date.now()+6e4)tok=q}catch{}
+const KV=/^([dms]:|(memo|scenes|mytpl|cats|skin|bhid)$)/,empty=(k,v)=>v==null||k=='memo'&&v.every(m=>!m.t&&!m.p)||k=='scenes'&&v.every(c=>!c.a&&!c.b&&!c.bg)||k=='cats'&&!v.list.length&&!Object.keys(v.map).length||Array.isArray(v)&&!v.length,J=JSON.stringify;
+/* 바뀐 것에 시각을 적어 두고 잠시 뒤에 올린다 */
+function mark(k,del){if(!sy.on)return;sy.m[k]={...sy.m[k],t:Math.max(Date.now(),(sy.m[k]?.t||0)+1),...(del?{del:1}:{del:undefined})};putSy();pill();if(live())later()}
+const later=()=>{clearTimeout(soon);soon=setTimeout(sync,4000)},live=()=>tok&&tok.exp>Date.now()+3e4,dirty=k=>{const q=sy.m[k];return q&&q.t!==q.s};
+function put(k,v){try{if(!db)return;const o=os('kv'),r=o.get(k);r.onsuccess=()=>{const same=J(r.result)===J(v);o.put(v,k);if(!same&&KV.test(k)&&!(r.result===undefined&&empty(k,v)))mark(k)}}catch{}}
+function gone(k){try{db&&os('kv').delete(k)}catch{}mark(k,1)}
+
+/* 드라이브 */
+class Off extends Error{}
+async function api(u,o={},n=0){
+  if(!live())throw new Off;let r;
+  try{r=await fetch('https://www.googleapis.com/'+u,{...o,headers:{authorization:'Bearer '+tok.v,...o.headers}})}catch(e){if(n<2&&navigator.onLine){await new Promise(y=>setTimeout(y,800*2**n));return api(u,o,n+1)}throw e}
+  if(r.status==401){tok=null;try{localStorage.removeItem(SKEY+'-t')}catch{}throw new Off}
+  if((r.status==429||r.status>=500||r.status==403&&/rateLimit/i.test(await r.clone().text()))&&n<5){await new Promise(y=>setTimeout(y,700*2**n+Math.random()*400));return api(u,o,n+1)}
+  if(!r.ok){const e=new Error('drive '+r.status);e.full=r.status==403&&/storageQuota/i.test(await r.text());throw e}
+  return r}
+async function list(){const R=new Map(),dup=[];let p='';do{const q=await(await api('drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,appProperties)'+(p?'&pageToken='+encodeURIComponent(p):''))).json();for(const f of q.files||[]){const a=f.appProperties||{},v={id:f.id,t:+a.t||1,del:a.d=='1',raw:a.r=='1',art:a.a=='1',hid:a.h=='1'},o=R.get(f.name);if(!o)R.set(f.name,v);else if(v.t>o.t){dup.push(o.id);R.set(f.name,v)}else dup.push(v.id)}p=q.nextPageToken}while(p);
+  for(const id of dup)await api('drive/v3/files/'+id,{method:'DELETE'}).catch(e=>{if(e instanceof Off)throw e});return R}
+async function send(name,id,props,body){
+  const meta={appProperties:props,...(id?{}:{name,parents:['appDataFolder']})};
+  if(!body&&id)return(await(await api(`drive/v3/files/${id}?fields=id`,{method:'PATCH',headers:{'content-type':'application/json'},body:J(meta)})).json()).id;
+  const b='dakku'+nid(),B=body||new Blob(['null'],{type:'application/json'});
+  return(await(await api(`upload/drive/v3/files${id?'/'+id:''}?uploadType=multipart&fields=id`,{method:id?'PATCH':'POST',headers:{'content-type':'multipart/related; boundary='+b},body:new Blob([`--${b}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${J(meta)}\r\n--${b}\r\ncontent-type: ${B.type||'application/octet-stream'}\r\n\r\n`,B,`\r\n--${b}--`])})).json()).id}
+const get=id=>api(`drive/v3/files/${id}?alt=media`);
+async function pool(L,f){let i=0,bad=null;await Promise.all(Array.from({length:Math.min(4,L.length)},async()=>{while(i<L.length&&!bad){const k=L[i++];try{await f(k)}catch(e){bad=e}}}));if(bad)throw bad}
+
+const mixL=(a,c,e)=>{const s=new Set();return[...(a||[]).filter(v=>!e(v)),...(c||[])].filter(v=>{const j=J(v);return!s.has(j)&&s.add(j)})};
+const merge={memo:(a,b)=>mixL(a,b,m=>!m.t&&!m.p),scenes:(a,b)=>mixL(a,b,c=>!c.a&&!c.b&&!c.bg),mytpl:(a,b)=>mixL(a,b,()=>0),cats:(a,b)=>({list:[...a.list.filter(c=>!b.list.some(q=>q.id==c.id)),...b.list],map:{...a.map,...b.map}}),bhid:(a,b)=>[...new Set([...a,...b])]};
+async function setKv(k,v){const t=db.transaction('kv','readwrite'),o=t.objectStore('kv');v===undefined?o.delete(k):o.put(v,k);await new Promise((y,n)=>{t.oncomplete=y;t.onerror=t.onabort=()=>n(t.error)})}
+/* 밀려난 페이지는 이 기기에 30장까지 따로 둔다 */
+async function shelve(k,v){if(!k.startsWith('d:')||v==null)return;const L=(await rq(os('kv','readonly').get(LAB)))||[];L.unshift({k,v,at:Date.now()});await setKv(LAB,L.slice(0,30))}
+const editing=k=>k=='d:'+ID()&&(ed||drag);
+/* 받아 온 값을 화면에 반영 */
+function show(k,v,ch){
+  if(k.startsWith('d:')){const q=k.slice(2);if(v==null)days.delete(q);else days.set(q,v);if(q==ID())ch.page=1;else ch.cal=1}
+  else if(k.startsWith('m:')){mood.set(k.slice(2),v??null);ch.cal=1}else if(k.startsWith('s:')){sched.set(k.slice(2),v??'');ch.cal=1}
+  else if(k=='memo'){if(v?.length)memo=v;ch.memo=1}else if(k=='scenes'){if(v?.length)scenes=v;ch.memo=1}
+  else if(k=='mytpl')mine0=v||[];else if(k=='cats'){if(v)cats=v;ch.lib=1}else if(k=='skin'){paintApp(v);try{localStorage.setItem('dakku-skin',v||'')}catch{}}
+  else if(k=='bhid'){const s=new Set(v||[]);for(const p of pics.values())if(p.b){if(s.has(p.id))p.hid=true;else if(p.id!='b_5_5')delete p.hid}ch.lib=1}}
+
+async function sync(){
+  if(!GID||!sy.on||!db)return;if(busy){again=true;return}if(!live())return pill();
+  busy=true;again=false;clearTimeout(soon);stat='확인하는 중입니다';pill();const ch={};let n=0,all=0;const tick=()=>{n++;stat=`맞추는 중입니다 ${n} / ${all}`;pill()};
+  try{
+    const R=await list(),ks=(await rq(os('kv','readonly').getAllKeys())).filter(k=>KV.test(k)),pk=await rq(os('pic','readonly').getAllKeys()),has=new Set([...ks,...pk.map(i=>'p:'+i)]),up=[],down=[];
+    for(const k of new Set([...R.keys(),...has,...Object.keys(sy.m)])){
+      const r=R.get(k),l=sy.m[k],far=r&&r.t!==l?.s,near=l?l.t!==l.s:has.has(k);
+      if(k.startsWith('p:')){if(!has.has(k)){if(!r)delete sy.m[k];else if(near&&l?.t)sy.m[k]={t:r.t,s:r.t};else if(far)down.push(k)}else if(!r)up.push(k);else if(near&&l)up.push(k);else if(far)down.push(k)}
+      else if(near&&!r){if(has.has(k)||l?.s)up.push(k);else delete sy.m[k]}
+      else if(!r&&l&&has.has(k))up.push(k);      /* 드라이브 쪽이 비워진 경우 다시 올린다 */
+      else if(near&&!far)up.push(k);else if(far)down.push(k)}
+    all=up.length+down.length;
+    const pic=k=>k.startsWith('p:');
+    const upload=async k=>{const r=R.get(k),t0=sy.m[k]?.t,t=t0||Date.now();
+      if(pic(k)){const p=await rq(os('pic','readonly').get(k.slice(2)));if(!p)return;const id=await send(k,r?.id,{t:''+t,r:p.raw?'1':'0',a:p.art?'1':'0',h:p.hid?'1':'0'},r?null:p.blob);R.set(k,{...r,id,t})}
+      else{const v=await rq(os('kv','readonly').get(k)),del=v===undefined;if(del&&!r&&!sy.m[k]?.del){delete sy.m[k];return}const id=await send(k,r?.id,{t:''+t,d:del?'1':'0'},new Blob([J(v??null)],{type:'application/json'}));R.set(k,{id,t,del})}
+      const l=sy.m[k];sy.m[k]=l&&l.t!==t0?{...l,s:t}:{t,s:t,...(l?.del?{del:1}:{})};putSy()};
+    const fetch1=async k=>{const r=R.get(k),t0=sy.m[k]?.t;
+      if(pic(k)){const id=k.slice(2),b=has.has(k)?(await rq(os('pic','readonly').get(id))).blob:await(await get(r.id)).blob(),p={id,raw:r.raw,blob:b,...(r.art?{art:1}:{}),...(r.hid?{hid:true}:{})};await rq(os('pic').put(p));const o=pics.get(id);if(o){if(r.hid)o.hid=true;else delete o.hid}else await loadPic(p).catch(()=>0);ch.lib=1}
+      else{
+        const v=r.del?undefined:await(await get(r.id)).json(),mine=await rq(os('kv','readonly').get(k)),now=sy.m[k],near=now?now.t!==now.s:mine!==undefined;
+        if(editing(k)||now?.t!==t0)return void(again=true);
+        if(J(mine)!==J(v)){
+          if(near&&mine!==undefined&&v!=null&&merge[k]){const w=merge[k](mine,v);await setKv(k,w);show(k,w,ch);if(J(w)!==J(v)){sy.m[k]={t:Math.max(Date.now(),r.t+1),s:r.t};putSy();again=true;return}}
+          else if(near&&(now?.t||0)>r.t){await shelve(k,v);sy.m[k]={...now,s:r.t};putSy();again=true;return}
+          else{if(near)await shelve(k,mine);await setKv(k,v);show(k,v,ch)}}}
+      sy.m[k]={t:r.t,s:r.t};putSy()};
+    await pool(down.filter(pic),async k=>{await fetch1(k);tick()});await pool(down.filter(k=>!pic(k)),async k=>{await fetch1(k);tick()});
+    await pool(up.filter(pic),async k=>{await upload(k);tick()});await pool(up.filter(k=>!pic(k)),async k=>{await upload(k);tick()});
+    sy.at=Date.now();putSy();stat='';late=0
+  }catch(e){stat=e instanceof Off?'':e.full?'구글 드라이브 용량이 꽉 차서 올리지 못했습니다':navigator.onLine?'맞추지 못했습니다. 잠시 뒤에 다시 합니다':'인터넷에 연결되면 이어서 맞춥니다';if(!(e instanceof Off)&&!e.full){again=false;late=Math.min(300,(late||15)*2);clearTimeout(soon);soon=setTimeout(sync,late*1000)}}
+  busy=false;
+  if(ch.page&&!ed&&!drag)load1(D,view,sfx);else if(ch.cal||ch.lib)cal();if(ch.memo){mi=si=0;mem();scene()}if(ch.lib){shots.clear();panel();paint()}
+  pill();if(again)later()}
+
+/* 로그인 */
+let gsi=null,gtc=null;const script=()=>gsi||=new Promise((y,n)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=y;s.onerror=()=>{gsi=null;n()};document.head.append(s)}).then(()=>{
+  gtc=google.accounts.oauth2.initTokenClient({client_id:GID,scope:SCOPE,callback:r=>{if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return tell('드라이브 권한을 켜야 연동할 수 있습니다. 다시 누르고 체크 칸을 켜 주세요');entered(r)},error_callback:e=>tell(e.type=='popup_failed_to_open'?'브라우저가 로그인 창을 막았습니다. 팝업을 허용해 주세요':'로그인 창이 닫혔습니다')})});
+const tell=t=>{stat=t;pill()};
+const ask=()=>{if(!gtc)return tell('구글 로그인을 준비하는 중입니다. 잠시 뒤에 다시 눌러 주세요');gtc.requestAccessToken(sy.on&&sy.mail?{prompt:'',login_hint:sy.mail}:{prompt:'select_account'})};
+async function entered(r){tok={v:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};
+  let u;try{u=(await(await api('drive/v3/about?fields=user(permissionId,emailAddress)')).json()).user}catch{tok=null;return tell('구글 계정을 확인하지 못했습니다. 다시 눌러 주세요')}
+  if(sy.id&&sy.id!=u.permissionId&&!await other(u.emailAddress)){tok=null;return tell('로그인을 취소했습니다')}
+  if(sy.id!=u.permissionId)sy.m={};Object.assign(sy,{id:u.permissionId,mail:u.emailAddress,on:1});putSy();try{localStorage.setItem(SKEY+'-t',J(tok))}catch{}hideP=false;sync()}
+const other=m=>new Promise(y=>{const d=$('gdo');$('gdot').textContent=`이 기기에는 ${sy.mail||'다른 계정'}에서 쓰던 내용이 있습니다. 계속하면 그 내용이 ${m}에도 올라갑니다.`;d.returnValue='';d.showModal();d.onclose=()=>y(d.returnValue=='y')});
+function leave(){sy.on=0;tok=null;try{localStorage.removeItem(SKEY+'-t')}catch{}putSy();clearTimeout(soon);stat='로그아웃했습니다. 쓴 내용은 이 기기에 남아 있습니다';pill()}
+async function wipe(){tok=null;clearTimeout(soon);clearTimeout(keep.t);const t=db.transaction(['kv','pic'],'readwrite');t.objectStore('kv').clear();t.objectStore('pic').clear();await new Promise(y=>t.oncomplete=y);db.close();db=null;for(const k of [SKEY,SKEY+'-t','dakku-skin'])localStorage.removeItem(k);location.reload()}
+const left=()=>Object.keys(sy.m).filter(dirty).length;
+
+/* 화면 */
+let hideP=false;const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+function pill(){
+  const off=sy.on&&!live();$('gp').hidden=!(off&&!hideP);$('gpt').textContent=left()?'구글 연결이 끊겨 아직 안 올라간 내용이 있습니다':'구글 연결이 끊겼습니다';
+  $('gmo').lastChild.textContent=sy.on?(off?'구글 다시 연결':'구글 연동'):'구글 로그인';if(!$('gd').open)return;
+  $('gdi').hidden=!!sy.on;$('gda').hidden=!sy.on;$('gin').hidden=sy.on&&!off;$('gin').textContent=sy.on?'다시 연결하기':'구글로 로그인';$('gnow').hidden=!sy.on||off;$('gnow').disabled=busy;
+  if(sy.on)$('gda').textContent=`${sy.mail}`+(sy.at?` · 마지막으로 맞춘 때: ${ago(sy.at)}`:'');
+  $('gst').textContent=stat||(!sy.on?'':off?'연결이 끊겼습니다. 다시 연결하면 그동안 꾸민 것이 올라갑니다':left()?'곧 올라갑니다':'모두 저장되어 있습니다');
+  $('gout').hidden=!sy.on;$('gdel').hidden=!sy.on||off||busy||left()>0}
+async function shelf(){const L=(db&&await rq(os('kv','readonly').get(LAB)))||[];$('gold').hidden=!L.length;$('gol').innerHTML=L.map((o,i)=>`<div class="gr"><canvas width="90" height="120"></canvas><span>${o.k.slice(2,12)}<br>${ago(o.at)}에 밀려남</span><button data-gb="${i}">되살리기</button></div>`).join('');
+  L.forEach((o,i)=>{const c=$('gol').children[i].querySelector('canvas');try{paste(c,shot('old'+o.at+i,o.v,90,120))}catch{}});
+  $('gol').onclick=async e=>{const b=e.target.closest('[data-gb]');if(!b)return;const o=L[+b.dataset.gb],q=o.k.slice(2);stop();clearTimeout(keep.t);const now=days.get(q),M=L.filter(x=>x!=o);if(now!=null)M.unshift({k:o.k,v:now,at:Date.now()});await setKv(LAB,M);await setKv(o.k,o.v);days.set(q,o.v);mark(o.k);$('gd').close();load1(q.slice(0,10),q.endsWith('#b')?'b':'s',q.slice(10));toast('되살렸습니다')}}
+if(GID){
+  $('mo').insertAdjacentHTML('beforeend','<button id="gmo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/></svg>구글 로그인</button>');
+  document.body.insertAdjacentHTML('beforeend',`<div id="gp" role="status" hidden><span id="gpt"></span><button class="main" id="gpb">다시 연결</button><button id="gpx" aria-label="닫기">✕</button></div>
+<dialog id="gd"><h2>구글 연동</h2><p id="gdi">로그인하면 꾸민 페이지와 직접 올린 사진이 본인 구글 드라이브에 저장되고, 다른 기기에서도 이어서 쓸 수 있습니다. 이 앱만 볼 수 있는 공간에 저장되고 다른 드라이브 파일은 읽지 않습니다.</p><p id="gda"></p><p class="msg" id="gst" role="status"></p><div id="gbs"><button class="main" id="gin">구글로 로그인</button><button id="gnow">지금 맞추기</button><button id="gout">로그아웃</button><button id="gdel">로그아웃하고 이 기기에서 내용 지우기</button></div><div id="gold"><h2>밀려난 페이지</h2><p>두 기기에서 같은 페이지를 고치면 나중에 고친 쪽이 남습니다. 밀려난 쪽은 여기서 되살릴 수 있습니다.</p><div id="gol"></div></div><button class="wide" id="gdx">닫기</button></dialog>
+<dialog id="gdo"><h2>다른 계정입니다</h2><p id="gdot"></p><form method="dialog"><button value="y" class="main">이 계정에 합치기</button><button value="n">취소</button></form></dialog>`);
+  $('gmo').onclick=()=>{script().catch(()=>tell('구글에 연결하지 못했습니다. 인터넷을 확인해 주세요'));stat=busy?stat:'';$('gd').showModal();pill();shelf()};
+  $('gin').onclick=$('gpb').onclick=()=>{if(!gtc)script().then(()=>stat='').catch(()=>tell('구글에 연결하지 못했습니다. 인터넷을 확인해 주세요'));ask()};
+  $('gpx').onclick=()=>{hideP=true;pill()};$('gnow').onclick=()=>sync();$('gdx').onclick=()=>$('gd').close();$('gout').onclick=leave;
+  const gd0=$('gdel').textContent;$('gdel').onclick=()=>{const b=$('gdel');if(b.dataset.ok)return wipe();b.dataset.ok=1;b.textContent='한 번 더 누르면 이 기기에서 지워집니다';setTimeout(()=>{delete b.dataset.ok;b.textContent=gd0},4000)};
+  if(sy.on)script().catch(()=>0);
+  setInterval(()=>{if(document.visibilityState=='visible'&&sy.on){if(live()&&Date.now()-(sy.at||0)>12e4)sync();else pill()}},3e4);
+  document.addEventListener('visibilitychange',()=>{if(!sy.on||!live())return pill();if(document.visibilityState=='hidden'?left():Date.now()-(sy.at||0)>2e4)sync()});
+  addEventListener('online',()=>{if(sy.on)sync()});
+}
 async function loadPic(p){const im=new Image();const ok=new Promise((y,n)=>{im.onload=y;im.onerror=n});im.src=p.url=URL.createObjectURL(p.blob);await ok;p.img=im;pics.set(p.id,p)}
 async function boot(){
   let bhid=[],done=false;try{db=await openDb();const ks=await rq(os('kv','readonly').getAllKeys()),vs=await rq(os('kv','readonly').getAll());let old=null,moved=false,got=0;
@@ -704,7 +826,7 @@ const go=d=>{const k=[...days.keys()].filter(k=>k.startsWith(d));load1(d,k.lengt
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{load1(D,b.dataset.v);sheet(false)});
 $('ths').onclick=e=>{const b=e.target.closest('[data-th]');if(b){stop();S.theme=+b.dataset.th;commit();chrome();panel()}};
 const step=n=>{const L=sheets(),i=L.indexOf(sfx);load1(D,'s',L[i<0?(n<0?L.length-1:0):(i+n+L.length)%L.length])};$('pgp').onclick=()=>step(-1);$('pgn').onclick=()=>step(1);
-const delPage=()=>{const k=ID();clearTimeout(keep.t);days.delete(k);try{db&&os('kv').delete('d:'+k)}catch{}load1(D,'s')};$('pgx').onclick=()=>sure($('pgx'),delPage);
+const delPage=()=>{const k=ID();clearTimeout(keep.t);days.delete(k);gone('d:'+k);load1(D,'s')};$('pgx').onclick=()=>sure($('pgx'),delPage);
 let fresh=false;
 async function gallery(add){stop();fresh=add;const L=allT(view);$('glm').textContent=add?'새 페이지에 쓸 템플릿을 고르세요.':'고르면 지금 페이지가 바뀝니다. 쓴 글과 넣은 사진은 옮겨지고, 붙인 스티커는 사라집니다. 취소로 되돌릴 수 있습니다.';$('gl').className=view=='b'?'wide2':'';
   $('gl').innerHTML=L.map((n,i)=>`<div><button data-g="${i}"><canvas width="${view=='b'?512:300}" height="${view=='b'?299:400}"></canvas>${n}</button>${i>=TPL[view].length?`<button class="x" data-gx="${i}" aria-label="${n} 삭제">X</button>`:''}</div>`).join('');if(!$('gal').open)$('gal').showModal();$('gal').scrollTop=0;
@@ -923,7 +1045,7 @@ function panel(){
 function checks(){const o=it(),e=$('chk');if(e&&o)e.innerHTML=(o.lines||'').split('\n').filter(s=>s.trim()).map((s,i)=>`<button data-chk="${i}" ${pr(o.done?.[i])}>${i+1}번</button>`).join('')}
 function make(k){const q=K[k],d=dt(D);return{t:'card',kind:k,col:k=='cal'?6:cur.card.col,pat:cur.card.pat,font:k=='cal'?'Galmuri11':cur.card.font,x:0,y:0,r:0,w:q.w,h:q.h,fs:q.fs,title:k=='cal'?`${d.getMonth()+1}월`:k=='panel'?md(d):k=='strip'?D.slice(2).replaceAll('-','.'):q.title,sub:k=='cal'?''+d.getDate():q.sub,lines:q.lines,i:0,src:[]}}
 function setLook(o,l){const im=pics.get(o.src).img,a=im.naturalHeight/im.naturalWidth;o.look=l;o.h=l=='pola'?o.w*(.86*a+.294):o.w*a}
-function rmPic(i){const p=pics.get(i);p.hid=true;if(p.b)return put('bhid',[...pics.values()].filter(q=>q.b&&q.hid).map(q=>q.id));try{db&&os('pic').put({id:p.id,blob:p.blob,raw:p.raw,...(p.art?{art:1}:{}),hid:true})}catch{}}
+function rmPic(i){const p=pics.get(i);p.hid=true;if(p.b)return put('bhid',[...pics.values()].filter(q=>q.b&&q.hid).map(q=>q.id));try{db&&os('pic').put({id:p.id,blob:p.blob,raw:p.raw,...(p.art?{art:1}:{}),hid:true})}catch{}mark('p:'+p.id)}
 $('hdr').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='hcl')return openSide(false);if(b.dataset.grp){tab=b.dataset.grp;sel=null}else{tidy=!tidy;picked.clear()}panel();ui()};
 /* 내가 만드는 스티커 분류 */
 const newCat=n=>{const id='c'+nid();cats.list.push({id,n});putCats();return id};
@@ -1011,7 +1133,7 @@ function finish(c){const f=Math.min(1,1000/Math.max(c.width,c.height)),o=mk(c.wi
 /* 메모지 배경으로 쓸 그림 추가. 배경은 지우지 않고 그대로 둔다 */
 $('artf').onchange=async()=>{const fs=[...$('artf').files];$('artf').value='';if(!fs.length)return;let last=null,seen=false,bad=0;
   for(const f of fs){try{const im=await createImageBitmap(f),k=Math.min(1,1000/Math.max(im.width,im.height)),q=mk(im.width*k,im.height*k),x=q.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,q.width,q.height);const a=x.getImageData(0,0,q.width,q.height).data;let e=0;for(let i=3;i<a.length;i+=4)e+=a[i]<30;
-    const p={id:'p'+nid(),raw:true,art:1,blob:await finish(q)};await loadPic(p);if(db)await rq(os('pic').put({id:p.id,raw:true,art:1,blob:p.blob}));last=p.id;seen=e>a.length/4*.05}catch{bad++}}
+    const p={id:'p'+nid(),raw:true,art:1,blob:await finish(q)};await loadPic(p);if(db)await rq(os('pic').put({id:p.id,raw:true,art:1,blob:p.blob}));mark('p:'+p.id);last=p.id;seen=e>a.length/4*.05}catch{bad++}}
   if(last){const o=it(),v=seen?'low':'cover';cur.memo.art=last;cur.memo.artm=v;if(o?.t=='memo'){o.art=last;o.artm=v;commit()}}
   if(tab=='memo'){panel();if(bad)$('amsg').textContent=`그림 ${bad}장을 불러오지 못했습니다.`}};
 $('file').onchange=async()=>{
@@ -1019,7 +1141,7 @@ $('file').onchange=async()=>{
   for(const f of fs){note=`그림을 불러오는 중입니다 (${fs.indexOf(f)+1}/${fs.length})`;if($('msg'))$('msg').textContent=note;await new Promise(r=>setTimeout(r,30));
     try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=mk(im.naturalWidth*k,im.naturalHeight*k),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
       let l=[c];if(!R){const d=x.getImageData(0,0,c.width,c.height);if(opt.cut)cutBg(d,c.width,c.height);l=pieces(d,c.width,c.height,opt.split)}
-      for(const p of l){const r={id:'p'+nid(),raw:R,blob:await finish(p)};await loadPic(r);n++;if(into!='mine')cats.map[r.id]=into;try{if(db)await rq(os('pic').put({id:r.id,raw:R,blob:r.blob}))}catch{}}
+      for(const p of l){const r={id:'p'+nid(),raw:R,blob:await finish(p)};await loadPic(r);n++;if(into!='mine')cats.map[r.id]=into;try{if(db)await rq(os('pic').put({id:r.id,raw:R,blob:r.blob}));mark('p:'+r.id)}catch{}}
     }catch{bad++}}
   note=(R?`사진 ${n}장을 불러왔습니다.`:`스티커 ${n}개를 만들었습니다.`)+(bad?` 열지 못한 그림이 ${bad}개 있습니다.`:'')+(n?' 눌러서 넣으세요.':'');putCats();cat=into;if($('pk').open)pkr();else{if(tab!='card')tab='pic';panel()}note='';
 };
@@ -1044,7 +1166,7 @@ $('bki').onclick=async()=>{
   if(!bq)return $('bkf').click();const q=bq,b=$('bki');bq=null;b.textContent=bi0;b.disabled=true;say('불러오는 중입니다.');
   try{if(!db)throw 0;const P=q.pic.filter(p=>!(p.id.slice(2) in PIC&&p.id.startsWith('b_'))).map(p=>({id:p.id,raw:p.raw,...(p.hid?{hid:true}:{}),...(p.art?{art:1}:{}),blob:unb64(p.d)})),mix=(a,c,e)=>{const L=[...(a||[]).filter(v=>!e(v)),...(c||[])],S1=new Set();const R=L.filter(v=>{const j=JSON.stringify(v);return!S1.has(j)&&S1.add(j)});return R.length?R:c};
     clearTimeout(keep.t);const t=db.transaction(['kv','pic'],'readwrite'),K1=t.objectStore('kv'),K2=t.objectStore('pic'),done=new Promise((y,n)=>{t.oncomplete=y;t.onerror=t.onabort=()=>n(t.error)});
-    for(let [k,v] of q.kv){if(k=='memo')v=mix(memo,v,m=>!m.t&&!m.p);if(k=='scenes')v=mix(scenes,v,c=>!c.a&&!c.b&&!c.bg);if(k=='mytpl')v=mix(mine0,v,()=>0);if(k=='cats')v={list:[...cats.list.filter(c=>!v.list.some(q=>q.id==c.id)),...v.list],map:{...cats.map,...v.map}};K1.put(v,k)}for(const p of P)K2.put(p);await done;
+    for(let [k,v] of q.kv){if(k=='memo')v=mix(memo,v,m=>!m.t&&!m.p);if(k=='scenes')v=mix(scenes,v,c=>!c.a&&!c.b&&!c.bg);if(k=='mytpl')v=mix(mine0,v,()=>0);if(k=='cats')v={list:[...cats.list.filter(c=>!v.list.some(q=>q.id==c.id)),...v.list],map:{...cats.map,...v.map}};K1.put(v,k)}for(const p of P)K2.put(p);await done;if(sy.on)for(const [k] of q.kv)if(KV.test(k))mark(k);
     days.clear();mood.clear();sched.clear();shots.clear();pics.clear();sel=null;mi=si=0;const D1=q.kv.map(k=>k[0]).filter(k=>k.startsWith('d:')).map(k=>k.slice(2,12)).sort().at(-1);if(D1&&!q.kv.some(k=>k[0].startsWith('d:'+D)))D=D1;
     await boot();say(`불러왔습니다. 페이지 ${days.size}장이 있습니다.`)
   }catch{say('불러오지 못했습니다. 저장 공간이 부족하거나 파일이 손상됐을 수 있습니다. 원래 있던 내용은 그대로입니다.')}
@@ -1063,7 +1185,7 @@ $('save').onclick=async()=>{
 };
 $('close').onclick=()=>$('dlg').close();
 const ro=new ResizeObserver(paint);ro.observe($('stage'));
-boot();
+boot().then(()=>{if(GID){pill();sync()}});
 }
 </script>
 </body>
