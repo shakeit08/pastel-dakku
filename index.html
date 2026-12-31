@@ -213,7 +213,7 @@ const FN=['이서윤 손글씨','고운밤 손글씨','프리텐다드','라인�
 const OLD={Gaegu:'LeeSeoyun',Galmuri11:'ClassicType',Jua:'LINESeed','Hi Melody':'PrettyNight','Cute Font':'LINESeed','Gamja Flower':'LeeSeoyun','Nanum Pen Script':'LeeSeoyun','Single Day':'PrettyNight',Dongle:'Gowun Dodum','Black Han Sans':'Gmarket','Do Hyeon':'Gmarket','East Sea Dokdo':'PrettyNight','Yeon Sung':'MaruBuri','Abril Fatface':'ClassicType'};
 const LNC=['#ece4e6','#dfe3ea','#f8c8d6','#b9ddfb','#b9ebe0','#fdf0b0','#cdd0f8','#fbcdb0','#a9a5b4','#45415f'];
 /* 글씨 테두리 색 */
-const EC=['#ffffff','#fff3c4','#ffd3e0','#cfe6ff','#cdf1e6','#dcd8fb','#fbcdb0','#d63d62','#ef9170','#c79a1e','#3f9c8b','#4b86c9','#8f94e0','#6e4a45','#2f2d3a'], ecOf=o=>o.ec||(o.ink=='#ffffff'?'#8f94e0':'#ffffff');
+const EC=['#ffffff','#fff3c4','#ffd3e0','#cfe6ff','#cdf1e6','#dcd8fb','#fbcdb0','#d63d62','#ef9170','#c79a1e','#3f9c8b','#4b86c9','#8f94e0','#6e4a45','#2f2d3a'], OL=['#1d1b22',...EC.filter(c=>c!='#2f2d3a')], ecOf=o=>o.ec||(o.ink=='#ffffff'?'#8f94e0':'#ffffff');
 const INK=['#8b8696','#45415f','#d63d62','#e98aa6','#ef9170','#c79a1e','#3f9c8b','#4b86c9','#7a7fd6','#6e4a45','#ffffff'];
 const SIZE=[[2048,1280,'양면'],[1080,1440,'3:4'],[1080,1920,'9:16'],[1080,1080,'1:1']];
 const MOOD=['좋음','신남','그저 그럼','슬픔','화남','평온','망함','기절'],EMO=['😊','😆','😑','😭','😈','😇','💩','💀'];
@@ -314,7 +314,7 @@ function gloss(im){
   rim('#7a4a9a',-u*.03,-u*.045,u*.03,.55);rim('#fff',u*.03,u*.045,u*.025,.9);rim('#fff',u*.014,u*.02,u*.003,.95,u*.055);return out;
 }
 function fx(p,o){
-  const e=o.edge||'none',ew=e=='none'?1:o.ew||1,key=`${e}${o.col||0}${o.look=='puffy'}/${ew}`;p.fx||={};if(p.fx[key])return p.fx[key];const ks=Object.keys(p.fx);if(ks.length>7)delete p.fx[ks[0]];
+  const e=o.edge||'none',ew=e=='none'?1:o.ew||1,key=`${e}${o.col||0}${o.look=='puffy'}/${ew}${e!='none'&&o.ol?o.ol+(o.olw||1):''}`;p.fx||={};if(p.fx[key])return p.fx[key];const ks=Object.keys(p.fx);if(ks.length>7)delete p.fx[ks[0]];
   const im=e=='none'?p.img:clean(p),w=p.img.naturalWidth,h=p.img.naturalHeight,u=Math.max(w,h),src=o.look=='puffy'?gloss(im):im;
   if(e=='none')return p.fx[key]={c:src,d:0,w,h};
   const d=Math.max(2,Math.round(u*(e=='white'?.02:.052)*ew)),out=mk(w+2*d,h+2*d),x=out.getContext('2d');
@@ -325,7 +325,12 @@ function fx(p,o){
     if(e=='check')pat(y,'gingham',o.col||0,0,0,l.width,l.height,s*1.2);
     else{y.fillStyle=m[2];y.fillRect(0,0,l.width,l.height);y.fillStyle='#fff';y.beginPath();for(let j=0;j*s<l.height;j++)for(let i=0;i*s<l.width;i++){const a=(i+(j%2)/2)*s,b=j*s;y.moveTo(a+s*.23,b);y.arc(a,b,s*.23,0,T)}y.fill()}
     x.drawImage(l,0,0)}
-  x.globalCompositeOperation='source-over';x.drawImage(src,d,d);return p.fx[key]={c:out,d,w,h};
+  x.globalCompositeOperation='source-over';
+  /* 테두리 바깥을 한 번 더 두르는 선 */
+  if(o.ol){const t=Math.max(1,u*.013*(o.olw||1)),g=Math.ceil(t)+1,b=mk(out.width+2*g,out.height+2*g),y=b.getContext('2d');
+    for(const r of [t,t*.5])for(let i=0,n=Math.max(28,Math.min(90,Math.round(r*3)));i<n;i++)y.drawImage(out,g+Math.cos(i*T/n)*r,g+Math.sin(i*T/n)*r);
+    y.globalCompositeOperation='source-in';y.fillStyle=o.ol;y.fillRect(0,0,b.width,b.height);y.globalCompositeOperation='source-over';y.drawImage(out,g,g);y.drawImage(src,d+g,d+g);return p.fx[key]={c:b,d:d+g,w,h}}
+  x.drawImage(src,d,d);return p.fx[key]={c:out,d,w,h};
 }
 function cover(c,im,x,y,w,h){const a=im.naturalWidth/im.naturalHeight,b=w/h,sw=a>b?im.naturalHeight*b:im.naturalWidth,sh=a>b?im.naturalHeight:im.naturalWidth/b;c.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)*.35,sw,sh,x,y,w,h)}
 
@@ -619,7 +624,7 @@ function keep(){days.set(ID(),last);put('d:'+ID(),last);clearTimeout(keep.t);kee
 function travel(a,b){if(!a.length)return;b.push(last);last=a.pop();S=JSON.parse(last);if(!it())sel=null;keep();fonts();chrome();panel();ui()}
 function ui(){const co=it(),cu=isCut(co),c=document.body.classList;c.toggle('fm',fmode);c.toggle('sel',!!co&&!(cu&&!co.src));$('undo').disabled=!past.length;$('redo').disabled=!next.length;for(const i of ['czo','czi','cout'])$(i).hidden=!cu;for(const i of ['up','down','dup','flip','del','fixit'])$(i).hidden=cu;
   const on=fmode?'body':GRP.includes(tab)?'memo':tab;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',(side||fmode)&&b.dataset.t==on));paint()}
-function select(id){if(sel==id)return ui();sel=id;act1=0;const o=it();if(o){const t=tabOf(o);for(const k in cur[t])if(o[k]!=null)cur[t][k]=o[k];if(t=='text'){cur.text.edge=!!o.edge;cur.text.ec=o.ec||null;cur.text.eb=o.eb||1}if(t=='memo'){cur.memo.ps=o.ps||1;cur.memo.art=o.art||null;cur.memo.artm=o.artm||null}tab=t;insp=true;if(o.t=='ph'&&!side&&!fmode)return openSide(true)}panel();ui()}
+function select(id){if(sel==id)return ui();sel=id;act1=0;const o=it();if(o){const t=tabOf(o);for(const k in cur[t])if(o[k]!=null)cur[t][k]=o[k];if(t=='text'){cur.text.edge=!!o.edge;cur.text.ec=o.ec||null;cur.text.eb=o.eb||1}if(t=='pic'&&o.t=='img'){cur.pic.ol=o.ol||null;cur.pic.olw=o.olw||1}if(t=='memo'){cur.memo.ps=o.ps||1;cur.memo.art=o.art||null;cur.memo.artm=o.artm||null}tab=t;insp=true;if(o.t=='ph'&&!side&&!fmode)return openSide(true)}panel();ui()}
 function add(o){const [W,H]=sz(),n=S.items.length%5;S.items.push({id:nid(),x:W/2-Z.x/V.k+(n-2)*24,y:H/2-Z.y/V.k+(n-2)*24,r:0,...o});sel=S.items.at(-1).id;act1=0;insp=false;commit();if(mob.matches&&document.body.classList.contains('pick'))openSide(false);else panel()}
 async function fonts(){const a=S.items.filter(o=>o.t=='text'||o.t=='card'||o.t=='body');await Promise.all([document.fonts.load(fnt('Jua',40),'0123456789'),document.fonts.load('38px LeeSeoyun','가'),document.fonts.load('800 20px Montserrat','A'),document.fonts.load(fnt('Gaegu',26),'a'+a.map(o=>o.note||'').join('')),...a.map(o=>document.fonts.load(fnt(o.font||'Gaegu',40),(o.text||'')+(o.title||'')+(o.sub||'')+(o.lines||'')+' ').catch(()=>0))]).catch(()=>0);a.forEach(o=>o.t=='text'&&measure(o));paint()}
 function load1(d,v=view,x){
@@ -758,9 +763,9 @@ function render(){
 /* 스티커 모양을 따라가는 선택 테두리. 안쪽 구멍은 메우고 바깥 윤곽만 딴다 */
 const hug=o=>o.t=='img'||o.t=='memo'||o.t=='pen';let hc={};
 function contour(o,k,d){
-  const key=[o.id,o.src,o.edge,o.look,o.ew,o.col,o.shape,o.flip,(o.w/o.h).toFixed(2),pics.get(o.src)?1:0].join(),sz=Math.max(o.w,o.h)*k;
+  const key=[o.id,o.src,o.edge,o.look,o.ew,o.ol,o.olw,o.col,o.shape,o.flip,(o.w/o.h).toFixed(2),pics.get(o.src)?1:0].join(),sz=Math.max(o.w,o.h)*k;
   if(hc.key==key&&Math.abs(hc.sz/sz-1)<(drag?.12:.01))return hc;
-  const pad=Math.max(o.w,o.h)*(o.t=='img'?.06*(o.ew||1):0)*k+9,W=o.w*k+pad*2,H=o.h*k+pad*2,q=Math.min(d,1000/Math.max(W,H)),m=mk(W*q,H*q),x=m.getContext('2d',{willReadFrequently:true});
+  const pad=Math.max(o.w,o.h)*(o.t=='img'?.06*(o.ew||1)+(o.ol?.016*(o.olw||1):0):0)*k+9,W=o.w*k+pad*2,H=o.h*k+pad*2,q=Math.min(d,1000/Math.max(W,H)),m=mk(W*q,H*q),x=m.getContext('2d',{willReadFrequently:true});
   x.scale(q,q);x.translate(W/2,H/2);x.scale(k,k);draw(x,{...o,x:0,y:0,r:0,al:0},1e-4);
   const w=m.width,h=m.height,D=x.getImageData(0,0,w,h),a=D.data,out=new Uint8Array(w*h),st=[],push=i=>{if(!out[i]&&a[i*4+3]<110){out[i]=1;st.push(i)}};
   for(let i=0;i<w;i++){push(i);push((h-1)*w+i)}for(let i=0;i<h;i++){push(i*w);push(i*w+w-1)}
@@ -866,7 +871,7 @@ function panel(){
   if(tab=='memo')h=`<button class="main wide" data-add>메모지 붙이기</button><p></p>`+lab('모양')+`<div class="row">${SHAPE.map(([k,n])=>`<button class="sw" data-shape="${k}" aria-label="${n}" title="${n}" ${pr(k==c.shape)}><canvas width="116" height="116"></canvas></button>`).join('')}</div>`+lab('배경 그림')+`<div class="row arts"><button data-art="" ${pr(!c.art)}>없음</button><button class="new" id="addart">${ico('plus2')}그림 추가</button>${[...[...pics.values()].filter(p=>p.art&&!p.hid&&p.img).reverse(),...[...pics.values()].filter(p=>/^b_kscene_/.test(p.id)&&p.img)].map(p=>`<button data-art="${p.id}" aria-label="배경 그림" ${pr(p.id==c.art)}><img src="${p.url}" alt=""></button>`).join('')}</div>`+(c.art?btn('artm',[['low','아래에 또렷하게'],['full','전체에 연하게'],['cover','꽉 채우기']],c.artm||'low')+(pics.get(c.art)?.art&&!pics.get(c.art).hid?'<button class="wide" id="delart">이 그림을 목록에서 빼기</button><p></p>':''):'')+'<p class="msg" id="amsg" role="status"></p>'+lab('무늬')+pats(c.pat)+(/plain|grad/.test(c.pat)||mine&&o.fill?'':`<label class="rg" for="ps">무늬 크기<input type="range" id="ps" min="0.3" max="4" step="0.1" value="${c.ps||1}"></label>`)+lab('색')+cols(c.col);
   if(tab=='text')h=`<textarea class="in" id="txt" rows="2" aria-label="글씨 내용" placeholder="여기에 글씨를 쓰세요"></textarea><button class="main wide" data-add>${mine?'새 글씨 넣기':'글씨 넣기'}</button><p></p>`+lab('글씨체')+fns(c.font)+lab('색')+inks(c.ink)+lab('글씨 테두리')+`<div class="row"><button data-ec="" ${pr(!c.edge)} style="min-height:40px">없음</button>${EC.map(k=>`<button class="col" data-ec="${k}" style="background:${k}" aria-label="테두리 색 ${k}" ${pr(c.edge&&k==ecOf(c))}></button>`).join('')}</div>`+(c.edge?`<label class="rg" for="eb">테두리 두께<input type="range" id="eb" min="0.4" max="3" step="0.1" value="${c.eb||1}"></label>`:'');
   if(tab=='pen')h=lab('굵기')+btn('lw',[[4,'가늘게'],[7,'보통'],[14,'굵게'],[34,'형광펜처럼']],c.lw)+lab('색')+inks(c.ink);
-  if(tab=='pic')h=(o?.t=='ph'?lab(o.fig?'캐릭터 자리입니다. 아래 그림을 누르면 땡땡이 테두리로 들어갑니다':'그림 칸입니다. 아래 그림을 누르면 칸에 들어갑니다'):own?lab('스티커 테두리')+btn('edge',EDGE,o.edge||'none')+((o.edge||'none')=='none'?'':`<label class="rg" for="ew">테두리 두께<input type="range" id="ew" min="0.3" max="3" step="0.1" value="${o.ew||1}"></label>`)+lab('테두리 색')+cols(o.col||0)+lab('스티커 모양')+btn('look',LOOK,o.look||'flat'):'')+(own?'':load+lib())+(own||tidy||!isOwn(cat)?'':lab('배경 지워서 불러올 때')+`<label class="ck"><input type="checkbox" data-opt="cut" ${opt.cut?'checked':''}>단색 배경 지우기</label><label class="ck"><input type="checkbox" data-opt="split" ${opt.split?'checked':''}>그림 한 장에 여러 개 있으면 따로 자르기</label>`);
+  if(tab=='pic')h=(o?.t=='ph'?lab(o.fig?'캐릭터 자리입니다. 아래 그림을 누르면 땡땡이 테두리로 들어갑니다':'그림 칸입니다. 아래 그림을 누르면 칸에 들어갑니다'):own?lab('스티커 테두리')+btn('edge',EDGE,o.edge||'none')+((o.edge||'none')=='none'?'':`<label class="rg" for="ew">테두리 두께<input type="range" id="ew" min="0.3" max="3" step="0.1" value="${o.ew||1}"></label>`)+lab('테두리 색')+cols(o.col||0)+((o.edge||'none')=='none'?'':lab('바깥 선')+`<div class="row"><button data-ol="" ${pr(!o.ol)} style="min-height:40px">없음</button>${OL.map(k=>`<button class="col" data-ol="${k}" style="background:${k}" aria-label="바깥 선 색 ${k}" ${pr(k==o.ol)}></button>`).join('')}</div>`+(o.ol?`<label class="rg" for="olw">바깥 선 두께<input type="range" id="olw" min="0.3" max="4" step="0.1" value="${o.olw||1}"></label>`:''))+lab('스티커 모양')+btn('look',LOOK,o.look||'flat'):'')+(own?'':load+lib())+(own||tidy||!isOwn(cat)?'':lab('배경 지워서 불러올 때')+`<label class="ck"><input type="checkbox" data-opt="cut" ${opt.cut?'checked':''}>단색 배경 지우기</label><label class="ck"><input type="checkbox" data-opt="split" ${opt.split?'checked':''}>그림 한 장에 여러 개 있으면 따로 자르기</label>`);
   if(tab=='card'){const q=mine&&K[o.kind];h='';
     if(q){h+=q.f.map(f=>f=='lines'?`<textarea class="in" data-f="lines" id="f-lines" rows="3" aria-label="${HINT[f]}" placeholder="${HINT[f]}"></textarea>`:`<input class="in" data-f="${f}" id="f-${f}" aria-label="${HINT[f]}" placeholder="${HINT[f]}">`).join('');
       if(o.kind=='todo')h+=lab('다 한 일')+`<div class="row" id="chk"></div>`;
@@ -903,13 +908,14 @@ $('panel').onclick=e=>{
   if(d.pal){o.pal=+d.pal;delete o.th;commit();return panel()}
   if(tidy&&d.pic){picked.has(d.pic)?picked.delete(d.pic):picked.add(d.pic);return panel()}
   if('ec' in d){const v={edge:!!d.ec,...(d.ec?{ec:d.ec}:{})};Object.assign(c,v);if(mine)Object.assign(o,v);commit();return panel()}
+  if('ol' in d){c.ol=d.ol||null;if(mine&&o.t=='img')o.ol=c.ol;commit();return panel()}
   if(b.id=='addart')return $('artf').click();
   if(b.id=='delart'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 빠집니다';return}rmPic(c.art);if(!mine)c.art=null;return panel()}
   if('art' in d||d.artm){const k=d.artm?'artm':'art',v=d[k]||null;c[k]=v;if(mine)o[k]=v;commit();return panel()}
   if(d.pic){const p=pics.get(d.pic);
     if(o?.t=='ph'){if(!o.fig){o.src=p.id;delete o.crop}else{const a=p.img.naturalWidth/p.img.naturalHeight,b=o.w/o.h,w=(a>b?o.w:o.h*a)*.92,n={id:o.id,t:'img',src:p.id,x:o.x,y:o.y,r:0,w,h:w/a,edge:p.raw?'none':o.edge,col:o.hc,look:'flat'};S.items[S.items.indexOf(o)]=n}commit();if(mob.matches)sel=null,openSide(false);return panel()}
     if(q?.s){o.src=[...(o.src||[])];for(let i=0;i<q.s;i++)o.src[i]??=null;o.src[act1]=p.id;if(o.crops)o.crops=o.crops.map((v,i)=>i==act1?null:v);act1=(act1+1)%q.s;commit();return panel()}
-    const f=(S.kind=='diary'?300:S.size?380:300)/Math.max(p.img.naturalWidth,p.img.naturalHeight),n={t:'img',src:p.id,w:p.img.naturalWidth*f,h:0,edge:p.raw?'none':cur.pic.edge,ew:cur.pic.ew,col:cur.pic.col};setLook(n,p.raw?'pola':cur.pic.look=='pola'?'flat':cur.pic.look);return add(n)}
+    const f=(S.kind=='diary'?300:S.size?380:300)/Math.max(p.img.naturalWidth,p.img.naturalHeight),n={t:'img',src:p.id,w:p.img.naturalWidth*f,h:0,edge:p.raw?'none':cur.pic.edge,ew:cur.pic.ew,col:cur.pic.col,...(cur.pic.ol&&!p.raw?{ol:cur.pic.ol,olw:cur.pic.olw||1}:{})};setLook(n,p.raw?'pola':cur.pic.look=='pola'?'flat':cur.pic.look);return add(n)}
   if(d.rm){rmPic(d.rm);return panel()}
   if(d.cat){cat=d.cat;picked.clear();return panel()}
   if('newcat' in d)return askName('새 분류','',n=>{cat=newCat(n);picked.clear();panel()});
@@ -938,8 +944,8 @@ $('panel').onclick=e=>{
   for(const k of ['pat','col','shape','font','ink','lw','edge','ls','line'])if(k in d){const v=k=='col'||k=='lw'?+d[k]:d[k];if(tab=='paper'){S[k]=v;delete S.fill}else{c[k]=v;if(mine){o[k]=v;if(/col|ink|line/.test(k))delete o.th;if(/pat|col/.test(k)&&o.t=='memo')delete o.fill}}}
   if(d.font&&mine)fonts();commit();panel();
 };
-$('panel').oninput=e=>{const o=it(),t=e.target;if(t.id=='bfs'&&o?.t=='body'){o.fs=+t.value;return paint()}if(t.id=='ps'){cur.memo.ps=+t.value;if(o?.t=='memo'){o.ps=+t.value;paint()}return}if(t.id=='eb'){cur.text.eb=+t.value;if(o?.t=='text'){o.eb=+t.value;paint()}return}if(t.id=='ew'&&o?.t=='img'){o.ew=cur.pic.ew=+t.value;return paint()}if(t.id=='txt'&&o?.t=='text'){o.text=t.value;measure(o);fonts()}else if(t.dataset.f&&o?.t=='card'){o[t.dataset.f]=t.value;if(t.dataset.f=='lines')checks();fonts()}};
-$('panel').onchange=e=>{const i=e.target,o=it();if(i.dataset.opt)opt[i.dataset.opt]=i.checked;else if(i.id=='fl'){o.nf=!i.checked;commit()}else if(i.id=='glow'){S.glow=i.checked;commit()}else if(i.id=='ps'||i.id=='eb'||i.id=='txt'||i.id=='ew'||i.id=='bfs'||i.dataset.f)commit()};
+$('panel').oninput=e=>{const o=it(),t=e.target;if(t.id=='bfs'&&o?.t=='body'){o.fs=+t.value;return paint()}if(t.id=='ps'){cur.memo.ps=+t.value;if(o?.t=='memo'){o.ps=+t.value;paint()}return}if(t.id=='eb'){cur.text.eb=+t.value;if(o?.t=='text'){o.eb=+t.value;paint()}return}if(t.id=='olw'&&o?.t=='img'){o.olw=cur.pic.olw=+t.value;return paint()}if(t.id=='ew'&&o?.t=='img'){o.ew=cur.pic.ew=+t.value;return paint()}if(t.id=='txt'&&o?.t=='text'){o.text=t.value;measure(o);fonts()}else if(t.dataset.f&&o?.t=='card'){o[t.dataset.f]=t.value;if(t.dataset.f=='lines')checks();fonts()}};
+$('panel').onchange=e=>{const i=e.target,o=it();if(i.dataset.opt)opt[i.dataset.opt]=i.checked;else if(i.id=='fl'){o.nf=!i.checked;commit()}else if(i.id=='glow'){S.glow=i.checked;commit()}else if(i.id=='ps'||i.id=='eb'||i.id=='txt'||i.id=='ew'||i.id=='olw'||i.id=='bfs'||i.dataset.f)commit()};
 
 /* 그림 → 스티커 */
 function cutBg(d,w,h){
