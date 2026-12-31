@@ -526,7 +526,7 @@ function deco(S){
   I.splice(z,0,...id([sk('1_10',1650,436,100,-.05),sk('6_6',1662,1132,40,1.1)]));
   z=I.findIndex(o=>o.fill=='#ffffff'&&o.x>1800);I.splice(z+1,0,...id([sk('5_2',1745,1160,250,0,L),sk('5_2',2030,1190,210,0,L)]));I.push(...id([sk('5_6',1990,1000,92,.08)]));
   return true}
-const PACK=['animal','weather','point','desk','eat','season','home','music','play','day','money','scene'];let wait=new Set();
+const PACK=['animal','weather','point','desk','eat','season','home','music','play','day','money','trip','scene'];let wait=new Set();
 async function builtin(hid){await Promise.all([...Object.keys(ST),...Object.keys(PIC)].map(async n=>{try{const q=await fetch('st/'+n+'.webp');if(!q.ok)return;const p={id:'b_'+n,b:1,raw:n in PIC,blob:await q.blob()};if(n=='5_5'||hid.includes(p.id))p.hid=true;await loadPic(p)}catch{}}));panel();paint();
   const all=[...days.values()].join()+JSON.stringify([S,memo,scenes,mine0]);wait=new Set(PACK);
   for(const k of [...PACK].sort((a,b)=>all.includes('b_k'+b+'_')-all.includes('b_k'+a+'_'))){try{const L=await(await fetch(`st/k_${k}.json`)).json();await Promise.all(L.map((d,i)=>{const p={id:`b_k${k}_${i}`,b:1,raw:false,blob:unb64('data:image/webp;base64,'+d)};if(hid.includes(p.id))p.hid=true;pics.set(p.id,p);return loadPic(p).catch(()=>pics.delete(p.id))}))}catch{}wait.delete(k);if($('pk').open)pkr();else if(side&&(tab=='pic'&&(cat=='food'?'eat':cat)==k||tab=='memo'&&k=='scene'))panel();paint()}}
@@ -847,7 +847,7 @@ const cols=on=>`<div class="row">${COL.map((c,i)=>`<button class="col" data-col=
 const inks=on=>`<div class="row">${INK.map(k=>`<button class="col" data-ink="${k}" style="background:${k}" aria-label="글씨 색 ${k}" ${pr(k==on)}></button>`).join('')}</div>`;
 const fns=on=>`<div class="row">${FONT.map((f,i)=>`<button data-font="${f}" style="font-family:'${f}',Pretendard;font-size:17px" ${pr(f==(OLD[on]||on))}>${FN[i]}</button>`).join('')}</div>`;
 const btn=(a,l,on)=>`<div class="row">${l.map(([k,n])=>`<button data-${a}="${k}" ${pr(k==on)}>${n}</button>`).join('')}</div>`;
-const CAT=[['mine','내 그림'],['animal','동물'],['weather','날씨'],['point','포인트'],['desk','문구'],['food','음식'],['flower','꽃·레이스'],['season','계절'],['home','집·일상'],['money','지출'],['thing','소품'],['music','음악'],['play','영화·게임'],['day','기념일'],['ball','야구·책'],['photo','사진']];
+const CAT=[['mine','내 그림'],['animal','동물'],['weather','날씨'],['point','포인트'],['desk','문구'],['food','음식'],['flower','꽃·레이스'],['season','계절'],['home','집·일상'],['money','지출'],['trip','여행·교통'],['thing','소품'],['music','음악'],['play','영화·게임'],['day','기념일'],['ball','야구·책'],['photo','사진']];
 const isOwn=c=>c=='mine'||cats.list.some(q=>q.id==c), esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`), putCats=()=>put('cats',cats);
 const catOf=p=>p.art?'art':cats.map[p.id]?cats.map[p.id]:!p.b?'mine':/^b_k/.test(p.id)?p.id.split('_')[1].slice(1).replace(/^eat$/,'food'):/^b_(0|9|10|11)_|^b_r1_1$/.test(p.id)?'food':/^b_[4-7]_/.test(p.id)?'flower':/^b_r/.test(p.id)?'ball':/^b_[cm]_/.test(p.id)?'photo':'thing';
 const chips=full=>`<div class="row chips">${[CAT[0],...cats.list.map(c=>[c.id,esc(c.n)]),...CAT.slice(1)].map(([k,n])=>`<button data-cat="${k}" ${pr(k==cat)}>${n}</button>`).join('')}${full?'':'<button class="add" data-newcat>+ 새 분류</button>'}</div>`;
