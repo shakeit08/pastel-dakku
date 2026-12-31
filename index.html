@@ -668,7 +668,7 @@ const rq=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.er
 async function openDb(){const r=indexedDB.open('pastel-dakku',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('pic',{keyPath:'id'})};return rq(r)}
 const os=(n,m='readwrite')=>db.transaction(n,m).objectStore(n);
 /* ---- 구글 드라이브 연동. 내용은 로그인한 사람의 드라이브에 있는 앱 전용 공간에만 저장된다 ---- */
-const GID='',SCOPE='https://www.googleapis.com/auth/drive.appdata',SKEY='dakku-sync',LAB='pg-old';
+const GID='916752420064-9dcb4qk4bl2c20amsu0augbup8ture1l.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive.appdata',SKEY='dakku-sync',LAB='pg-old';
 let sy=(()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch{}})()||{m:{}},tok=null,busy=false,again=false,soon=0,stat='',late=0;
 addEventListener('storage',e=>{if(e.key==SKEY)try{sy=JSON.parse(e.newValue)||{m:{}}}catch{}});
 const putSy=()=>{try{localStorage.setItem(SKEY,JSON.stringify(sy))}catch{}};
