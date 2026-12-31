@@ -33,6 +33,7 @@ button.main{background:var(--main);border-color:var(--main);color:#fff}
 :focus-visible{outline:3px solid #3f74d8;outline-offset:1px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+input.gcol{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:none;flex:none;cursor:pointer}input.gcol::-webkit-color-swatch-wrapper{padding:3px}input.gcol::-webkit-color-swatch{border:0;border-radius:9px}
 </style>
 </head>
 <body>
@@ -166,6 +167,7 @@ dialog h2{font-size:17px;margin:0 0 8px}
 .chips .add{background:none!important;border:1.5px dashed var(--mid)!important;color:var(--sub)}#cdb{display:grid;gap:8px;margin-bottom:8px}#cdb h2{margin:0}
 .arts button{width:84px;height:84px;padding:5px;border:0;background:var(--soft);border-radius:14px;font-size:14px}.arts .new{border:1.5px dashed var(--mid);background:none;color:var(--sub);font-size:13px;display:grid;place-items:center;align-content:center;gap:3px}#amsg:empty{display:none}.row.arts{max-height:200px}@media(min-width:900px),(hover:hover) and (pointer:fine){#panel .row.arts{overflow-y:auto;scrollbar-width:thin}}.arts img{width:100%;height:100%;object-fit:contain;display:block}
 #hcl{display:none}@media(min-width:900px){#hcl{display:grid}}
+input.gcol{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:none;flex:none;cursor:pointer}input.gcol::-webkit-color-swatch-wrapper{padding:3px}input.gcol::-webkit-color-swatch{border:0;border-radius:9px}
 </style>
 <div class="tb" id="tl"><button id="date" aria-expanded="false"></button><div class="seg"><button data-v="b">양면</button><button data-v="s">단면</button></div></div>
 <div class="tb" id="tr"><button id="undo" aria-label="취소" title="취소"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 8h-2"/></svg></button><button id="redo" aria-label="다시" title="다시"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0 0 8h2"/></svg></button><button id="save" aria-label="이미지로 저장" title="이미지로 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button id="more" aria-label="더 보기" title="더 보기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>
@@ -482,10 +484,13 @@ function wrap(){const W=S.wh[0]-2*PX,t=S.body||'',o={x:S.wh[0]/2,y:PY+10000,w:W,
 const bc=new Map();
 function bm(o,plain){const f=o.font||'Gaegu',t=o.text||'',l=plain||o.nf?[]:near(o),key=[o.w,o.h,o.fs,f,document.fonts.check(fnt(f,30),t||'가'),l.length?[o.x|0,o.y|0,o.r].join():'',gsig(l),t].join('|');if(bc.has(key))return bc.get(key);const P=points(o,l);let fs=o.fs||34,m;for(;;fs-=2){const font=fnt(f,fs),lh=Math.round(fs*(f=='Gaegu'?1.62:1.5)),sg=segs(P,o.w-16,lh,Math.max(fs*3.4,o.w*.18)),L=lines1(t,sg,font);m={fs,font,lh,L,sg};if(rowsN(L)*lh<=o.h+4||fs<=16)break}if(bc.size>300)bc.clear();bc.set(key,m);return m}
 function sz(){if(S.kind!='diary')return S.wh||SIZE[S.size];const W=S.wh[0],w=cv.clientWidth||1,h=cv.clientHeight;return[W,Math.max(h*W/w,PY*2+(rowsN(wrap())+1)*LH,...S.items.map(o=>o.y+o.h/2+20))]}
+/* 페이지 배경 위에 까는 그라데이션. S.gr={c:[색…], d:방향, a:진하기} */
+const GRD=[['딸기 하늘','#f9c6d7','#bfe0fb'],['노을','#fbd0b0','#f7b8cf','#c9c3f5'],['새벽','#b9c8f5','#e3cdf3','#fde3d0'],['민트 레몬','#b9ebe0','#fdf3b8'],['바다','#ddf4fb','#8fc3ee'],['라벤더','#ecdffb','#b3c0f7'],['복숭아','#fff0e0','#fbbfa6'],['무지개','#f9c6d7','#fdeeb5','#bdebdc','#bfdcfb','#d8ccf8'],['밤하늘','#2c3a67','#8c7fc0'],['회색','#f4f4f6','#b9b8c6']],GDR=[['y','위아래'],['x','양옆'],['d','대각선'],['r','가운데에서']];
+function grade(c,g,W,H){const G=g.d=='x'?c.createLinearGradient(0,0,W,0):g.d=='d'?c.createLinearGradient(0,0,W,H):g.d=='r'?c.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.hypot(W,H)/2):c.createLinearGradient(0,0,0,H);g.c.forEach((v,i)=>G.addColorStop(i/(g.c.length-1),v));c.save();c.globalAlpha=g.a??.75;c.fillStyle=G;c.fillRect(0,0,W,H);c.restore()}
 function page(c,k,exp){const [W,H]=sz();EXP=!!exp;c.save();c.beginPath();
   if(S.kind=='diary'){c.roundRect(0,0,W,H,28);c.clip();c.fillStyle=PAP.bg;c.fillRect(0,0,W,H);c.strokeStyle=PAP.ln;c.lineWidth=2;c.beginPath();for(let y=PY+LH-3;y<H-12;y+=LH){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
     if(ed!='S'&&!NOHINT){c.font='38px LeeSeoyun,Pretendard,sans-serif';c.textBaseline='alphabetic';c.textAlign='left';const m=c.measureText('가'),b=(LH+m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2;if(S.body){c.fillStyle='#2e2b45';wrap().forEach(l=>c.fillText(l.s,PX+l.x,PY+l.r*LH+b))}else if(!exp){c.fillStyle=PAP.hint;c.fillText('여기를 눌러 일기를 쓰세요',PX,PY+b)}}}
-  else{c.rect(0,0,W,H);c.clip();curT=S.theme|0;if(S.fill){c.fillStyle=tint(S.fill);c.fillRect(0,0,W,H)}else pat(c,S.pat,S.col,0,0,W,H,54);curT=0}
+  else{c.rect(0,0,W,H);c.clip();curT=S.theme|0;if(S.fill){c.fillStyle=tint(S.fill);c.fillRect(0,0,W,H)}else pat(c,S.pat,S.col,0,0,W,H,54);curT=0;if(S.gr)grade(c,S.gr,W,H)}
   S.items.forEach(o=>draw(c,o,k));if(S.glow)glow(c,W,H);c.restore();EXP=false}
 
 /* 날짜와 밑판 */
@@ -875,7 +880,7 @@ function panel(){
   $('hdr').innerHTML=(own||mine&&!GRP.includes(tab)&&tab!='pic'?'<b>고치기</b>':GRP.includes(tab)?`<div class="seg">${GRP.map((k,i)=>`<button data-grp="${k}" ${pr(k==tab)}>${GN[i]}</button>`).join('')}</div>`:`<b>${tab=='pic'?(o?.t=='ph'?(o.fig?'캐릭터 넣기':'그림 넣기'):'스티커'):TAB.find(t=>t[0]==tab)[1]}</b>`)+(tab=='pic'&&!own?`<button data-tidy ${pr(tidy)}>${tidy?'정리 끝':'목록 정리'}</button>`:'')+`<button id="hcl" aria-label="닫기" style="border:0;width:36px;padding:0;place-items:center">${ico('x')}</button>`;
   const dia=S.kind=='diary',L=sheets(),pgs=L.includes(sfx)?L:[...L,sfx],top=(view=='s'?`<div class="row pgl">${pgs.map((k,i)=>`<button data-pg="${k}" aria-label="${i+1}번째 페이지" ${pr(k==sfx)}><canvas></canvas></button>`).join('')}<button data-do="pga"><i>새 페이지</i></button></div>`:'')+`<div class="${view=='s'&&L.includes(sfx)?'two':''}"><button class="main wide" data-do="tpl">템플릿 바꾸기</button>${view=='s'&&L.includes(sfx)?'<button id="delp">이 페이지 삭제</button>':''}</div><p></p>`+(dia?'':lab('페이지 색')+`<div class="row">${$('ths').innerHTML}</div>`),end='';
   if(tab=='paper'&&dia)h=top+end;
-  else if(tab=='paper')h=top+lab('배경 무늬')+pats(S.pat)+lab('배경 색')+cols(S.col)+`<label class="ck"><input type="checkbox" id="glow" ${S.glow?'checked':''}>반짝이는 빛 뿌리기</label>`+end;
+  else if(tab=='paper')h=top+lab('배경 무늬')+pats(S.pat)+lab('배경 색')+cols(S.col)+lab('그라데이션')+`<div class="row"><button data-gp="" ${pr(!S.gr)} style="min-height:40px">없음</button>${GRD.map(([n,...q],i)=>`<button class="col" data-gp="${i}" style="background:linear-gradient(${q.join()})" aria-label="${n} 그라데이션" title="${n}" ${pr(S.gr&&S.gr.c.join()==q.join())}></button>`).join('')}</div>`+(S.gr?btn('gd',GDR,S.gr.d||'y')+`<label class="rg" for="ga">그라데이션 진하기<input type="range" id="ga" min="0.1" max="1" step="0.05" value="${S.gr.a??.75}"></label>`+lab('색 직접 바꾸기')+`<div class="row">${S.gr.c.map((v,i)=>`<input type="color" class="gcol" data-gc="${i}" value="${v}" aria-label="그라데이션 ${i+1}번째 색">`).join('')}<button id="gsw">순서 뒤집기</button></div>`:'')+`<label class="ck"><input type="checkbox" id="glow" ${S.glow?'checked':''}>반짝이는 빛 뿌리기</label>`+end;
   $('tab-body').hidden=S.kind=='diary';
   if(tab=='body')h=(mine?lab('밑줄')+btn('ls',[['solid','실선'],['dash','점선'],['none','없음']],o.ls||'solid')+((o.ls||'solid')=='none'?'':lab('밑줄 색')+`<div class="row">${LNC.map(k=>`<button class="col" data-line="${k}" style="background:${k}" aria-label="밑줄 색 ${k}" ${pr(k==o.line)}></button>`).join('')}</div>`)+`<label class="rg" for="bfs">글씨 크기<input type="range" id="bfs" min="18" max="80" step="2" value="${Math.round(o.fs||34)}"></label>`+lab('폰트')+fns(o.font||'Gaegu')+lab('글씨 색')+inks(o.ink||'#45415f')+`<label class="ck"><input type="checkbox" id="fl" ${o.nf?'':'checked'}>글이 스티커를 피해 가기</label>`:lab('바꾸고 싶은 종이, 글 칸, 사진 칸, 레이스를 페이지에서 누르세요'))+lab('칸 추가')+`<div class="two"><button id="addb">글 칸 추가</button><button id="addp">사진 칸 추가</button></div><p></p><button id="savet" class="main wide">내 템플릿으로 저장</button><p class="msg" id="smsg" role="status"></p>`;
   if(tab=='tape')h=`<button class="main wide" data-add>테이프 붙이기</button><p></p><label class="rg" for="tph">테이프 두께<input type="range" id="tph" min="16" max="260" step="2" value="${Math.round(c.h||72)}"></label>`+lab('무늬')+pats(c.pat)+lab('색')+cols(c.col);
@@ -924,6 +929,9 @@ $('panel').onclick=e=>{
   if(b.id=='delart'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 빠집니다';return}rmPic(c.art);if(!mine)c.art=null;return panel()}
   if(b.id=='artmv'){artMv=!artMv;return panel()}
   if(b.id=='artc'){delete o.ax;delete o.ay;commit();return panel()}
+  if('gp' in d){if(d.gp==='')delete S.gr;else S.gr={d:S.gr?.d||'y',a:S.gr?.a??.75,c:GRD[+d.gp].slice(1)};commit();return panel()}
+  if(d.gd){S.gr.d=d.gd;commit();return panel()}
+  if(b.id=='gsw'){S.gr.c.reverse();commit();return panel()}
   if('at' in d){c.at=d.at||null;if(mine&&o.t=='memo')o.at=c.at;commit();return panel()}
   if('art' in d||d.artm){if(mine){delete o.ax;delete o.ay}if(d.artm){c.ao=null;if(mine)delete o.ao}const k=d.artm?'artm':'art',v=d[k]||null;c[k]=v;if(mine)o[k]=v;commit();return panel()}
   if(d.pic){const p=pics.get(d.pic);
@@ -958,8 +966,8 @@ $('panel').onclick=e=>{
   for(const k of ['pat','col','shape','font','ink','lw','edge','ls','line'])if(k in d){const v=k=='col'||k=='lw'?+d[k]:d[k];if(tab=='paper'){S[k]=v;delete S.fill}else{c[k]=v;if(mine){o[k]=v;if(/col|ink|line/.test(k))delete o.th;if(/pat|col/.test(k)&&o.t=='memo')delete o.fill}}}
   if(d.font&&mine)fonts();commit();panel();
 };
-$('panel').oninput=e=>{const o=it(),t=e.target;if(t.id=='bfs'&&o?.t=='body'){o.fs=+t.value;return paint()}if(t.id=='ao'){cur.memo.ao=+t.value;if(o?.t=='memo'){o.ao=+t.value;paint()}return}if(t.id=='tph'){cur.tape.h=+t.value;if(o?.t=='tape'){o.h=+t.value;paint()}return}if(t.id=='ps'){cur.memo.ps=+t.value;if(o?.t=='memo'){o.ps=+t.value;paint()}return}if(t.id=='eb'){cur.text.eb=+t.value;if(o?.t=='text'){o.eb=+t.value;paint()}return}if(t.id=='olw'&&o?.t=='img'){o.olw=cur.pic.olw=+t.value;return paint()}if(t.id=='ew'&&o?.t=='img'){o.ew=cur.pic.ew=+t.value;return paint()}if(t.id=='txt'&&o?.t=='text'){o.text=t.value;measure(o);fonts()}else if(t.dataset.f&&o?.t=='card'){o[t.dataset.f]=t.value;if(t.dataset.f=='lines')checks();fonts()}};
-$('panel').onchange=e=>{const i=e.target,o=it();if(i.dataset.opt)opt[i.dataset.opt]=i.checked;else if(i.id=='fl'){o.nf=!i.checked;commit()}else if(i.id=='glow'){S.glow=i.checked;commit()}else if(i.id=='ps'||i.id=='ao'||i.id=='tph'||i.id=='eb'||i.id=='txt'||i.id=='ew'||i.id=='olw'||i.id=='bfs'||i.dataset.f)commit()};
+$('panel').oninput=e=>{const o=it(),t=e.target;if(t.id=='bfs'&&o?.t=='body'){o.fs=+t.value;return paint()}if(t.id=='ga'){S.gr.a=+t.value;return paint()}if(t.dataset.gc){S.gr.c[+t.dataset.gc]=t.value;return paint()}if(t.id=='ao'){cur.memo.ao=+t.value;if(o?.t=='memo'){o.ao=+t.value;paint()}return}if(t.id=='tph'){cur.tape.h=+t.value;if(o?.t=='tape'){o.h=+t.value;paint()}return}if(t.id=='ps'){cur.memo.ps=+t.value;if(o?.t=='memo'){o.ps=+t.value;paint()}return}if(t.id=='eb'){cur.text.eb=+t.value;if(o?.t=='text'){o.eb=+t.value;paint()}return}if(t.id=='olw'&&o?.t=='img'){o.olw=cur.pic.olw=+t.value;return paint()}if(t.id=='ew'&&o?.t=='img'){o.ew=cur.pic.ew=+t.value;return paint()}if(t.id=='txt'&&o?.t=='text'){o.text=t.value;measure(o);fonts()}else if(t.dataset.f&&o?.t=='card'){o[t.dataset.f]=t.value;if(t.dataset.f=='lines')checks();fonts()}};
+$('panel').onchange=e=>{const i=e.target,o=it();if(i.dataset.opt)opt[i.dataset.opt]=i.checked;else if(i.id=='fl'){o.nf=!i.checked;commit()}else if(i.id=='glow'){S.glow=i.checked;commit()}else if(i.id=='ps'||i.dataset.gc||i.id=='ga'||i.id=='ao'||i.id=='tph'||i.id=='eb'||i.id=='txt'||i.id=='ew'||i.id=='olw'||i.id=='bfs'||i.dataset.f)commit()};
 
 /* 그림 → 스티커 */
 function cutBg(d,w,h){
