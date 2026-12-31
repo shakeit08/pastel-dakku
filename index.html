@@ -426,7 +426,7 @@ function draw(c,o,k=1){
     for(let i=0;i<=n;i++)c[i?'lineTo':'moveTo'](-w/2+(i%2?z:0),-h/2+h*i/n);for(let i=n;i>=0;i--)c.lineTo(w/2-(i%2?z:0),-h/2+h*i/n);
     c.closePath();c.clip();pat(c,o.pat,o.col,-w/2,-h/2,w,h,/gingham|check|plaid/.test(o.pat)?h/4:h/2.6,1)}
   else if(o.t=='body'){const m=bm(o);if(o.ls!='none'){c.strokeStyle=tint(o.line||'#ece4e6');c.lineWidth=o.ls=='dash'?3:2;if(o.ls=='dash')c.setLineDash([10,9]);c.beginPath();for(let n=0;(n+1)*m.lh<=h+1;n++){const q=m.sg(n),y=-h/2+(n+1)*m.lh-3;if(q){const e=q.x+q.w>w-20?w/2:-w/2+8+q.x+q.w;c.moveTo(q.x<4?-w/2:-w/2+q.x,y);c.lineTo(e,y)}}c.stroke();c.setLineDash([])}
-    if(ed!=o.id){c.save();c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();c.font=m.font;c.textAlign='left';c.textBaseline='alphabetic';const q=c.measureText('가'),b=(m.lh+q.fontBoundingBoxAscent-q.fontBoundingBoxDescent)/2;if(o.text){c.fillStyle=tint(o.ink||'#45415f');m.L.forEach(l=>c.fillText(l.s,-w/2+8+l.x,-h/2+l.r*m.lh+b))}else if(!EXP&&!NOHINT){c.fillStyle='#9893a5';const l=m.L[0];c.fillText('여기를 눌러 쓰세요',-w/2+8+l.x,-h/2+l.r*m.lh+b)}c.restore()}}
+    if(ed!=o.id){c.save();c.beginPath();c.rect(-w/2,-h/2,w,h);c.clip();c.font=m.font;c.textAlign='left';c.textBaseline='alphabetic';const q=c.measureText('가'),b=(m.lh+q.fontBoundingBoxAscent-q.fontBoundingBoxDescent)/2;if(o.text){c.fillStyle=tint(o.ink||'#45415f');m.L.forEach(l=>c.fillText(l.s,-w/2+8+l.x,-h/2+l.r*m.lh+b))}else if(!EXP&&!NOHINT){c.fillStyle='#9893a5';const l=m.L[0];c.fillText(c.measureText('여기를 눌러 쓰세요').width>w-16?'눌러 쓰기':'여기를 눌러 쓰세요',-w/2+8+l.x,-h/2+l.r*m.lh+b)}c.restore()}}
   else if(o.t=='ph'){const im=pics.get(o.src)?.img;
     if(im&&(o.cut||o.crop)){c.fillStyle=paintOf(c,o.fill,w,h);c.fillRect(-w/2,-h/2,w,h);inFrame(c,im,-w/2,-h/2,w,h,o.crop)}else if(im)cover(c,im,-w/2,-h/2,w,h);else{if(!o.fig){c.fillStyle=paintOf(c,o.fill||'#f3f2f5',w,h);c.fillRect(-w/2,-h/2,w,h)}
       if(!EXP){const z=Math.min(w,h);c.strokeStyle='#a9a5b4';c.lineWidth=3;c.setLineDash([11,8]);c.beginPath();c.roundRect(-w/2+3,-h/2+3,w-6,h-6,o.fig?60:3);c.stroke();c.setLineDash([]);c.lineWidth=Math.max(3,z*.03);const q=Math.min(26,z*.13);c.beginPath();c.moveTo(-q,0);c.lineTo(q,0);c.moveTo(0,-q);c.lineTo(0,q);c.stroke();if(o.fig){c.fillStyle='#77728a';c.textAlign='center';c.font=fnt('Pretendard',34);c.fillText('캐릭터',0,86)}}}}
@@ -526,7 +526,7 @@ function deco(S){
   I.splice(z,0,...id([sk('1_10',1650,436,100,-.05),sk('6_6',1662,1132,40,1.1)]));
   z=I.findIndex(o=>o.fill=='#ffffff'&&o.x>1800);I.splice(z+1,0,...id([sk('5_2',1745,1160,250,0,L),sk('5_2',2030,1190,210,0,L)]));I.push(...id([sk('5_6',1990,1000,92,.08)]));
   return true}
-const PACK=['animal','weather','point','desk','eat','season','home','music','play','day','scene'];let wait=new Set();
+const PACK=['animal','weather','point','desk','eat','season','home','music','play','day','money','scene'];let wait=new Set();
 async function builtin(hid){await Promise.all([...Object.keys(ST),...Object.keys(PIC)].map(async n=>{try{const q=await fetch('st/'+n+'.webp');if(!q.ok)return;const p={id:'b_'+n,b:1,raw:n in PIC,blob:await q.blob()};if(n=='5_5'||hid.includes(p.id))p.hid=true;await loadPic(p)}catch{}}));panel();paint();
   const all=[...days.values()].join()+JSON.stringify([S,memo,scenes,mine0]);wait=new Set(PACK);
   for(const k of [...PACK].sort((a,b)=>all.includes('b_k'+b+'_')-all.includes('b_k'+a+'_'))){try{const L=await(await fetch(`st/k_${k}.json`)).json();await Promise.all(L.map((d,i)=>{const p={id:`b_k${k}_${i}`,b:1,raw:false,blob:unb64('data:image/webp;base64,'+d)};if(hid.includes(p.id))p.hid=true;pics.set(p.id,p);return loadPic(p).catch(()=>pics.delete(p.id))}))}catch{}wait.delete(k);if($('pk').open)pkr();else if(side&&(tab=='pic'&&(cat=='food'?'eat':cat)==k||tab=='memo'&&k=='scene'))panel();paint()}}
@@ -578,7 +578,15 @@ TPL.s.push(
   front:[sk('r1_0',850,128,285),sk('r0_0',900,1275,310),sk('r1_1',560,1375,150,-.1),sk('0_11',50,1010,92,-.08),sk('4_11',496,266,90,.2)]})})],
  ['야구만화 기록',()=>({wh:ONE,pat:'stripe',col:2,items:book({back:[P('plain',2,70,140,1032,1392,.012,'round')],mid:[tape('plain',3,330,150,440,88,-.015),tx('만화 기록',330,150,62,IN,'LINESeed',-.015)],end:790,
   front:[sk('r3_1',935,135,235),sk('r3_2',760,140,92),sk('r3_11',128,250,190,-.18),sk('r3_12',905,1270,290,.05),sk('r3_10',640,1385,130),sk('r2_8',1012,815,104,.12),sk('r3_3',480,1130,170,.05),sk('r2_12',620,1010,62,.1)]})})]);
-let lastT={s:1,b:0};
+const km=(i,q,x,y,w,r=0)=>({t:'img',src:'b_kmoney_'+i,x,y,w,h:w*q,r,edge:'none',col:0,look:'flat'});
+TPL.s.push(['지출 기록',()=>{const ln='#dfe3ea',O={line:ln},hd=(t,x)=>tx(t,x,322,38,IN,'LINESeed');return{wh:ONE,pat:'grid',col:1,items:[
+  P('gingham',1,50,90,1036,1400,-.01,'round'),F(50,90,1030,1392,'#fffefb','round'),tape('plain',3,325,120,440,88,-.015),tx('지출 기록',325,120,62,IN,'LINESeed',-.015),tx(day(),325,222,44,IN,'Pretendard'),
+  F(90,286,990,358,'#cdf1e6','round'),hd('날짜',180),hd('어디에 썼는지',508),hd('금액',868),
+  B(100,372,260,1036,34,O),B(284,372,736,1036,34,O),B(760,372,980,1036,34,O),
+  F(90,1066,990,1158,'#fdf0b0','round'),tx('합계',180,1112,46,IN,'LINESeed'),B(700,1078,980,1146,42,{ls:'none'}),
+  tx('메모',146,1208,38,IN,'LINESeed'),B(100,1240,680,1366,34,O),
+  km(39,1.037,860,170,190,.06),km(0,.972,640,172,170,-.08),km(28,.859,1006,262,96,.1),km(43,1.632,775,1290,120,-.05),km(56,.933,930,1300,190,.05)]}}]);
+let lastT={s:1,b:0,n:1};
 const myL=v=>mine0.filter(m=>m.v==v), allT=v=>[...TPL[v].map(t=>t[0]),...myL(v).map(m=>m.n)];
 /* 저장해 둔 템플릿을 새 날짜에 맞춰 꺼낸다 */
 function fromMine(m){
@@ -630,7 +638,7 @@ function put(k,v){try{db&&os('kv').put(v,k)}catch{}}
 async function loadPic(p){const im=new Image();const ok=new Promise((y,n)=>{im.onload=y;im.onerror=n});im.src=p.url=URL.createObjectURL(p.blob);await ok;p.img=im;pics.set(p.id,p)}
 async function boot(){
   let bhid=[],done=false;try{db=await openDb();const ks=await rq(os('kv','readonly').getAllKeys()),vs=await rq(os('kv','readonly').getAll());let old=null,moved=false,got=0;
-    ks.forEach((k,i)=>{if(k.startsWith('d:'))days.set(k.slice(2),vs[i]);else if(k.startsWith('m:'))mood.set(k.slice(2),vs[i]);else if(k.startsWith('s:'))sched.set(k.slice(2),vs[i]);else if(k=='page')old=vs[i];else if(k=='moved')moved=true;else if(k=='memo'){memo=vs[i];got=1}else if(k=='fix'&&!got)memo=[{t:vs[i],p:null}];else if(k=='scenes')scenes=vs[i];else if(k=='bhid')bhid=vs[i];else if(k=='book1')done=true;else if(k=='view')view=vs[i]=='s'?'s':'b';else if(k=='lastT')lastT=vs[i];else if(k=='mytpl')mine0=vs[i];else if(k=='cats')cats=vs[i];else if(k=='skin'&&vs[i]!=skin)paintApp(vs[i])});
+    ks.forEach((k,i)=>{if(k.startsWith('d:'))days.set(k.slice(2),vs[i]);else if(k.startsWith('m:'))mood.set(k.slice(2),vs[i]);else if(k.startsWith('s:'))sched.set(k.slice(2),vs[i]);else if(k=='page')old=vs[i];else if(k=='moved')moved=true;else if(k=='memo'){memo=vs[i];got=1}else if(k=='fix'&&!got)memo=[{t:vs[i],p:null}];else if(k=='scenes')scenes=vs[i];else if(k=='bhid')bhid=vs[i];else if(k=='book1')done=true;else if(k=='view')view=vs[i]=='s'?'s':'b';else if(k=='lastT'){lastT=vs[i];if(!lastT.n&&lastT.s>10)lastT.s++;lastT.n=1}else if(k=='mytpl')mine0=vs[i];else if(k=='cats')cats=vs[i];else if(k=='skin'&&vs[i]!=skin)paintApp(vs[i])});
     for(const [k,v] of days)if(!k.includes('#')&&!mood.has(k)){const q=JSON.parse(v).mood;if(q!=null)mood.set(k,q)}
     /* 예전 버전에서 꾸미던 한 장은 오늘 날짜로 옮긴다 (비율 번호가 하나씩 밀림) */
     if(old&&!moved){const s=JSON.parse(old);s.size=(s.size||0)+1;s.mood=null;if(!days.has(D)){days.set(D,JSON.stringify(s));put('d:'+D,days.get(D))}put('moved',1)}
@@ -839,7 +847,7 @@ const cols=on=>`<div class="row">${COL.map((c,i)=>`<button class="col" data-col=
 const inks=on=>`<div class="row">${INK.map(k=>`<button class="col" data-ink="${k}" style="background:${k}" aria-label="글씨 색 ${k}" ${pr(k==on)}></button>`).join('')}</div>`;
 const fns=on=>`<div class="row">${FONT.map((f,i)=>`<button data-font="${f}" style="font-family:'${f}',Pretendard;font-size:17px" ${pr(f==(OLD[on]||on))}>${FN[i]}</button>`).join('')}</div>`;
 const btn=(a,l,on)=>`<div class="row">${l.map(([k,n])=>`<button data-${a}="${k}" ${pr(k==on)}>${n}</button>`).join('')}</div>`;
-const CAT=[['mine','내 그림'],['animal','동물'],['weather','날씨'],['point','포인트'],['desk','문구'],['food','음식'],['flower','꽃·레이스'],['season','계절'],['home','집·일상'],['thing','소품'],['music','음악'],['play','영화·게임'],['day','기념일'],['ball','야구·책'],['photo','사진']];
+const CAT=[['mine','내 그림'],['animal','동물'],['weather','날씨'],['point','포인트'],['desk','문구'],['food','음식'],['flower','꽃·레이스'],['season','계절'],['home','집·일상'],['money','지출'],['thing','소품'],['music','음악'],['play','영화·게임'],['day','기념일'],['ball','야구·책'],['photo','사진']];
 const isOwn=c=>c=='mine'||cats.list.some(q=>q.id==c), esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`), putCats=()=>put('cats',cats);
 const catOf=p=>p.art?'art':cats.map[p.id]?cats.map[p.id]:!p.b?'mine':/^b_k/.test(p.id)?p.id.split('_')[1].slice(1).replace(/^eat$/,'food'):/^b_(0|9|10|11)_|^b_r1_1$/.test(p.id)?'food':/^b_[4-7]_/.test(p.id)?'flower':/^b_r/.test(p.id)?'ball':/^b_[cm]_/.test(p.id)?'photo':'thing';
 const chips=full=>`<div class="row chips">${[CAT[0],...cats.list.map(c=>[c.id,esc(c.n)]),...CAT.slice(1)].map(([k,n])=>`<button data-cat="${k}" ${pr(k==cat)}>${n}</button>`).join('')}${full?'':'<button class="add" data-newcat>+ 새 분류</button>'}</div>`;
