@@ -576,7 +576,7 @@ const day=()=>D.replaceAll('-','. '), IN='#5a5470';
 const ONE=[1080,1440], TWO=[2048,1197];
 const TPL={
  s:[
- ['줄노트 일기',()=>({kind:'diary',wh:[Math.max(640,Math.round((cv.clientWidth||700)*2.05)),0],body:'',items:[]})],
+ ['줄노트 일기',()=>({wh:ONE,fill:'#fbfbfc',pat:'plain',col:7,items:[B(40,40,1040,1408,38,{font:'LeeSeoyun',ink:'#2e2b45',line:'#d0d1d9',main:1})]})],
  ['카페 일기',()=>({wh:ONE,pat:'gingham',col:0,items:[sk('4_9',985,1335,430,0,LA),sk('6_3',60,80,340,0,LA),F(92,156,1000,1330,'#fdf0b0','round',.022),F(80,150,1000,1330,'#fffdf9','round'),
   ...FR(150,270,560,640,-.03),B(150,730,930,1180),tape('check',5,470,150,470,86,-.02),tx(day(),470,150,56,IN,'Galmuri11',-.02),sk('5_6',356,248,170,-.06),sk('11_5',790,450,350),sk('9_14',890,665,120,.2),dayCal(890,215,.72,.06),sk('0_8',190,1278,180,-.08),sk('0_3',390,1290,190,.05),sk('0_5',800,1290,300)]})],
  ['꽃 편지',()=>({wh:ONE,fill:'#fbf3dc',pat:'plain',col:3,items:[sk('6_2',540,52,120,T/4,LA),sk('6_2',540,1392,120,T/4,LA),P('dot',0,70,150,1010,1300,0,'scallop'),F(130,215,950,1235,'#ffffff','round'),tx(day(),540,330,66,'#d98aa0','Galmuri11'),
@@ -628,6 +628,10 @@ function fromMine(m){
     if(o.text){const t=o.text;if(t==od)o.text=day();else if(t==m.d.slice(5).replace('-','.'))o.text=D.slice(5).replace('-','.');else if(t==`${o0.getFullYear()}. ${o0.getMonth()+1}`)o.text=`${d.getFullYear()}. ${d.getMonth()+1}`;else{const w=/^\d+\.\d+ ([일월화수목금토])$/.exec(t);if(w){const e=new Date(mon);e.setDate(mon.getDate()+(WD.indexOf(w[1])+6)%7);o.text=md(e)}}}});
   return q}
 function tpl(v,i){const my=myL(v)[i-TPL[v].length];if(my)return fromMine(my);if(!TPL[v][i])i=v=='s'?1:0;const q=TPL[v][i][1]();q.size=v=='b'?0:1;q.tp=v=='b'&&!i?0:1;q.pho=1;q.theme=S?.theme|0;q.items=q.items.map(o=>({id:nid(),r:0,...(o.t=='img'?{}:{th:1}),...o}));if(q.tp)q.deco=1;else deco(q);return q}
+/* 예전 줄노트 일기를 다른 단면 페이지와 같은 크기로 */
+function sameSize(){const o=S,W=o.wh[0],H=Math.max(PY*2+rowsN(wrap())*LH,...o.items.map(i=>i.y+i.h/2+20)),f=Math.min(1080/W,1430/H),q=tpl('s',0);q.items.find(i=>i.main).text=o.body||'';
+  o.items.forEach(i=>{const n={...JSON.parse(JSON.stringify(i)),x:(1080-W*f)/2+i.x*f,y:i.y*f,w:i.w*f,h:i.h*f};if(i.fs)n.fs=i.fs*f;if(i.lw)n.lw=i.lw*f;q.items.push(n)});if(o.gr)q.gr=o.gr;if(o.glow)q.glow=o.glow;
+  sel=null;S=q;Z={z:1,x:0,y:0};commit();chrome();panel();fonts()}
 const blank=()=>tpl(view,lastT[view]);
 /* 고른 템플릿으로 바꾸되 쓴 글과 넣은 사진은 순서대로 옮긴다 */
 function swap(i){
@@ -1013,7 +1017,7 @@ function panel(){
   const P=$('panel'),o=it(),c=cur[tab],mine=o&&tabOf(o)==tab,sig=tab+cat+(mine?sel:''),keepS=P.dataset.s==sig?[P.scrollTop,...[...P.querySelectorAll('.row')].map(r=>r.scrollLeft)]:[0];P.dataset.s=sig;let h='';
   const own=o?.t=='img'&&insp&&tab=='pic',lone=tab=='pic'?!own:tab=='card'&&!mine;document.body.classList.toggle('pick',mob.matches&&side&&lone);if(GRP.includes(tab))grp=tab;
   $('hdr').innerHTML=(own||mine&&!GRP.includes(tab)&&tab!='pic'?'<b>고치기</b>':GRP.includes(tab)?`<div class="seg">${GRP.map((k,i)=>`<button data-grp="${k}" ${pr(k==tab)}>${GN[i]}</button>`).join('')}</div>`:`<b>${tab=='pic'?(o?.t=='ph'?(o.fig?'캐릭터 넣기':'그림 넣기'):'스티커'):TAB.find(t=>t[0]==tab)[1]}</b>`)+(tab=='pic'&&!own?`<button data-tidy ${pr(tidy)}>${tidy?'정리 끝':'목록 정리'}</button>`:'')+`<button id="hcl" aria-label="닫기" style="border:0;width:36px;padding:0;place-items:center">${ico('x')}</button>`;
-  const dia=S.kind=='diary',L=sheets(),pgs=L.includes(sfx)?L:[...L,sfx],top=(view=='s'?`<div class="row pgl">${pgs.map((k,i)=>`<button data-pg="${k}" aria-label="${i+1}번째 페이지" ${pr(k==sfx)}><canvas></canvas></button>`).join('')}<button data-do="pga"><i>새 페이지</i></button></div>`:'')+`<div class="${view=='s'&&L.includes(sfx)?'two':''}"><button class="main wide" data-do="tpl">템플릿 바꾸기</button>${view=='s'&&L.includes(sfx)?'<button id="delp">이 페이지 삭제</button>':''}</div><p></p>`+(dia?'':lab('페이지 색')+`<div class="row">${$('ths').innerHTML}</div>`),end='';
+  const dia=S.kind=='diary',L=sheets(),pgs=L.includes(sfx)?L:[...L,sfx],top=(view=='s'?`<div class="row pgl">${pgs.map((k,i)=>`<button data-pg="${k}" aria-label="${i+1}번째 페이지" ${pr(k==sfx)}><canvas></canvas></button>`).join('')}<button data-do="pga"><i>새 페이지</i></button></div>`:'')+`<div class="${view=='s'&&L.includes(sfx)?'two':''}"><button class="main wide" data-do="tpl">템플릿 바꾸기</button>${view=='s'&&L.includes(sfx)?'<button id="delp">이 페이지 삭제</button>':''}</div><p></p>`+(dia?'<button class="wide" id="same">다른 페이지와 같은 크기로 바꾸기</button>':lab('페이지 색')+`<div class="row">${$('ths').innerHTML}</div>`),end='';
   if(tab=='paper'&&dia)h=top+end;
   else if(tab=='paper')h=top+lab('배경 무늬')+pats(S.pat)+(/plain|grad/.test(S.pat)||S.fill?'':`<label class="rg" for="bgps">무늬 크기<input type="range" id="bgps" min="0.3" max="4" step="0.1" value="${S.ps||1}"></label>`)+lab('배경 색')+cols(S.col)+lab('그라데이션')+`<div class="row"><button data-gp="" ${pr(!S.gr)} style="min-height:40px">없음</button>${GRD.map(([n,...q],i)=>`<button class="col" data-gp="${i}" style="background:linear-gradient(${q.join()})" aria-label="${n} 그라데이션" title="${n}" ${pr(S.gr&&S.gr.c.join()==q.join())}></button>`).join('')}</div>`+(S.gr?btn('gd',GDR,S.gr.d||'y')+`<label class="rg" for="ga">그라데이션 진하기<input type="range" id="ga" min="0.1" max="1" step="0.05" value="${S.gr.a??.75}"></label>`+lab('색 직접 바꾸기')+`<div class="row">${S.gr.c.map((v,i)=>`<input type="color" class="gcol" data-gc="${i}" value="${v}" aria-label="그라데이션 ${i+1}번째 색">`).join('')}<button id="gsw">순서 뒤집기</button></div>`:'')+`<label class="ck"><input type="checkbox" id="glow" ${S.glow?'checked':''}>반짝이는 빛 뿌리기</label>`+end;
   $('tab-body').hidden=S.kind=='diary';
@@ -1070,6 +1074,7 @@ $('panel').onclick=e=>{
   if(b.id=='gsw'){S.gr.c.reverse();commit();return panel()}
   if('pm' in d){c.bead=!!d.pm;return panel()}
   if('bx' in d||d.ba){const L=[...c.bd];if(d.ba){if(L.length>=24)return;L.push(d.ba)}else{if(L.length<2)return;L.splice(+d.bx,1)}c.bd=L;if(mine&&o.bd){o.bd=[...L];commit()}return panel()}
+  if(b.id=='same')return sameSize();
   if('at' in d){c.at=d.at||null;if(mine&&o.t=='memo')o.at=c.at;commit();return panel()}
   if('art' in d||d.artm){if(mine){delete o.ax;delete o.ay}if(d.artm){c.ao=null;if(mine)delete o.ao}const k=d.artm?'artm':'art',v=d[k]||null;c[k]=v;if(mine)o[k]=v;commit();return panel()}
   if(d.pic){const p=pics.get(d.pic);
