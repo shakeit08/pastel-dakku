@@ -933,7 +933,7 @@ const hug=o=>o.t=='img'||o.t=='memo'||o.t=='pen';let hc={};
 function contour(o,k,d){
   const key=[o.id,o.hl,o.t=='pen'&&o.lw,o.bd,o.bd&&o.lw,o.bg,o.src,o.edge,o.look,o.ew,o.ol,o.olw,o.col,o.shape,o.flip,(o.w/o.h).toFixed(2),pics.get(o.src)?1:0].join(),sz=Math.max(o.w,o.h)*k;
   if(hc.key==key&&Math.abs(hc.sz/sz-1)<(drag?.12:.01))return hc;
-  const pad=Math.max(o.w,o.h)*(o.t=='img'?.06*(o.ew||1)+(o.ol?.016*(o.olw||1):0):o.bd?o.lw/2/Math.max(o.w,o.h):0)*k+9,W=o.w*k+pad*2,H=o.h*k+pad*2,q=Math.min(d,1000/Math.max(W,H)),m=mk(W*q,H*q),x=m.getContext('2d',{willReadFrequently:true});
+  const pad=Math.max(o.w,o.h)*(o.t=='img'?.06*(o.ew||1)+(o.ol?.016*(o.olw||1):0):o.t=='pen'?o.lw/2/Math.max(o.w,o.h):0)*k+9,W=o.w*k+pad*2,H=o.h*k+pad*2,q=Math.min(d,1000/Math.max(W,H)),m=mk(W*q,H*q),x=m.getContext('2d',{willReadFrequently:true});
   x.scale(q,q);x.translate(W/2,H/2);x.scale(k,k);draw(x,{...o,x:0,y:0,r:0,al:0},1e-4);
   const w=m.width,h=m.height,D=x.getImageData(0,0,w,h),a=D.data,out=new Uint8Array(w*h),st=[],push=i=>{if(!out[i]&&a[i*4+3]<110){out[i]=1;st.push(i)}};
   for(let i=0;i<w;i++){push(i);push((h-1)*w+i)}for(let i=0;i<h;i++){push(i*w);push(i*w+w-1)}
