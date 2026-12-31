@@ -715,7 +715,7 @@ function show(k,v,ch){
 
 async function sync(){
   if(!GID||!sy.on||!db)return;if(busy){again=true;return}if(!live())return pill();
-  busy=true;again=false;clearTimeout(soon);stat='확인하는 중입니다';pill();const ch={};let n=0,all=0;const tick=()=>{n++;stat=`맞추는 중입니다 ${n} / ${all}`;pill()};
+  busy=true;again=false;clearTimeout(soon);stat='확인하는 중입니다';pill();const ch={};let n=0,all=0;const tick=()=>{n++;stat=`동기화하는 중입니다 ${n} / ${all}`;pill()};
   try{
     const R=await list(),ks=(await rq(os('kv','readonly').getAllKeys())).filter(k=>KV.test(k)),pk=await rq(os('pic','readonly').getAllKeys()),has=new Set([...ks,...pk.map(i=>'p:'+i)]),up=[],down=[];
     for(const k of new Set([...R.keys(),...has,...Object.keys(sy.m)])){
@@ -743,7 +743,7 @@ async function sync(){
     await pool(down.filter(pic),async k=>{await fetch1(k);tick()});await pool(down.filter(k=>!pic(k)),async k=>{await fetch1(k);tick()});
     await pool(up.filter(pic),async k=>{await upload(k);tick()});await pool(up.filter(k=>!pic(k)),async k=>{await upload(k);tick()});
     sy.at=Date.now();putSy();stat='';late=0
-  }catch(e){stat=e instanceof Off?'':e.full?'구글 드라이브 용량이 꽉 차서 올리지 못했습니다':navigator.onLine?'맞추지 못했습니다. 잠시 뒤에 다시 합니다':'인터넷에 연결되면 이어서 맞춥니다';if(!(e instanceof Off)&&!e.full){again=false;late=Math.min(300,(late||15)*2);clearTimeout(soon);soon=setTimeout(sync,late*1000)}}
+  }catch(e){stat=e instanceof Off?'':e.full?'구글 드라이브 용량이 꽉 차서 올리지 못했습니다':navigator.onLine?'동기화하지 못했습니다. 잠시 뒤에 자동으로 다시 합니다':'인터넷에 연결되면 이어서 동기화합니다';if(!(e instanceof Off)&&!e.full){again=false;late=Math.min(300,(late||15)*2);clearTimeout(soon);soon=setTimeout(sync,late*1000)}}
   busy=false;
   if(ch.page&&!ed&&!drag)load1(D,view,sfx);else if(ch.cal||ch.lib)cal();if(ch.memo){mi=si=0;mem();scene()}if(ch.lib){shots.clear();panel();paint()}
   pill();if(again)later()}
@@ -768,7 +768,7 @@ function pill(){
   const off=sy.on&&!live();$('gp').hidden=!(off&&!hideP);$('gpt').textContent=left()?'구글 연결이 끊겨 아직 안 올라간 내용이 있습니다':'구글 연결이 끊겼습니다';
   $('gmo').lastChild.textContent=sy.on?(off?'구글 다시 연결':'구글 연동'):'구글 로그인';if(!$('gd').open)return;
   $('gdi').hidden=!!sy.on;$('gda').hidden=!sy.on;$('gin').hidden=sy.on&&!off;$('gin').textContent=sy.on?'다시 연결하기':'구글로 로그인';$('gnow').hidden=!sy.on||off;$('gnow').disabled=busy;
-  if(sy.on)$('gda').textContent=`${sy.mail}`+(sy.at?` · 마지막으로 맞춘 때: ${ago(sy.at)}`:'');
+  if(sy.on)$('gda').textContent=`${sy.mail}`+(sy.at?` · 마지막 동기화: ${ago(sy.at)}`:'');
   $('gst').textContent=stat||(!sy.on?'':off?'연결이 끊겼습니다. 다시 연결하면 그동안 꾸민 것이 올라갑니다':left()?'곧 올라갑니다':'모두 저장되어 있습니다');
   $('gout').hidden=!sy.on;$('gdel').hidden=!sy.on||off||busy||left()>0}
 async function shelf(){const L=(db&&await rq(os('kv','readonly').get(LAB)))||[];$('gold').hidden=!L.length;$('gol').innerHTML=L.map((o,i)=>`<div class="gr"><canvas width="90" height="120"></canvas><span>${o.k.slice(2,12)}<br>${ago(o.at)} 밀려남</span><button data-gb="${i}">되살리기</button></div>`).join('');
@@ -777,7 +777,7 @@ async function shelf(){const L=(db&&await rq(os('kv','readonly').get(LAB)))||[];
 if(GID){
   $('mo').insertAdjacentHTML('beforeend','<button id="gmo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/></svg>구글 로그인</button>');
   document.body.insertAdjacentHTML('beforeend',`<div id="gp" role="status" hidden><span id="gpt"></span><button class="main" id="gpb">다시 연결</button><button id="gpx" aria-label="닫기">✕</button></div>
-<dialog id="gd"><h2>구글 연동</h2><p id="gdi">로그인하면 꾸민 페이지와 직접 올린 사진이 본인 구글 드라이브에 저장되고, 다른 기기에서도 이어서 쓸 수 있습니다. 이 앱만 볼 수 있는 공간에 저장되고 다른 드라이브 파일은 읽지 않습니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p><p id="gda"></p><p class="msg" id="gst" role="status"></p><div id="gbs"><button class="main" id="gin">구글로 로그인</button><button id="gnow">지금 맞추기</button><button id="gout">로그아웃</button><button id="gdel">로그아웃하고 이 기기에서 내용 지우기</button></div><div id="gold"><h2>밀려난 페이지</h2><p>두 기기에서 같은 페이지를 고치면 나중에 고친 쪽이 남습니다. 밀려난 쪽은 여기서 되살릴 수 있습니다.</p><div id="gol"></div></div><button class="wide" id="gdx">닫기</button></dialog>
+<dialog id="gd"><h2>구글 연동</h2><p id="gdi">로그인하면 꾸민 페이지와 직접 올린 사진이 본인 구글 드라이브에 저장되고, 다른 기기에서도 이어서 쓸 수 있습니다. 이 앱만 볼 수 있는 공간에 저장되고 다른 드라이브 파일은 읽지 않습니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p><p id="gda"></p><p class="msg" id="gst" role="status"></p><div id="gbs"><button class="main" id="gin">구글로 로그인</button><button id="gnow">지금 동기화하기</button><button id="gout">로그아웃</button><button id="gdel">로그아웃하고 이 기기에서 내용 지우기</button></div><div id="gold"><h2>밀려난 페이지</h2><p>두 기기에서 같은 페이지를 고치면 나중에 고친 쪽이 남습니다. 밀려난 쪽은 여기서 되살릴 수 있습니다.</p><div id="gol"></div></div><button class="wide" id="gdx">닫기</button></dialog>
 <dialog id="gdo"><h2>다른 계정입니다</h2><p id="gdot"></p><form method="dialog"><button value="y" class="main">이 계정에 합치기</button><button value="n">취소</button></form></dialog>`);
   $('gmo').onclick=()=>{script().catch(()=>tell('구글에 연결하지 못했습니다. 인터넷을 확인해 주세요'));stat=busy?stat:'';$('gd').showModal();pill();shelf()};
   $('gin').onclick=$('gpb').onclick=()=>{if(!gtc)script().then(()=>stat='').catch(()=>tell('구글에 연결하지 못했습니다. 인터넷을 확인해 주세요'));ask()};
