@@ -164,6 +164,7 @@ dialog h2{font-size:17px;margin:0 0 8px}
 #tdb{position:sticky;top:-2px;z-index:2;background:var(--card);padding:2px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}#tdb b{margin-right:auto;font-size:14px}#tdb button{min-height:38px;padding:0 12px;font-size:14px}#tdb .rd{color:#c22a50}
 .lib .pic[aria-pressed=true]::after{content:"✓";position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;background:var(--main);color:#fff;font:700 14px/22px Pretendard,sans-serif;text-align:center}
 .chips .add{background:none!important;border:1.5px dashed var(--mid)!important;color:var(--sub)}#cdb{display:grid;gap:8px;margin-bottom:8px}#cdb h2{margin:0}
+.arts button{width:84px;height:84px;padding:5px;border:0;background:var(--soft);border-radius:14px;font-size:14px}.row.arts{max-height:200px}@media(min-width:900px),(hover:hover) and (pointer:fine){#panel .row.arts{overflow-y:auto;scrollbar-width:thin}}.arts img{width:100%;height:100%;object-fit:contain;display:block}
 #hcl{display:none}@media(min-width:900px){#hcl{display:grid}}
 </style>
 <div class="tb" id="tl"><button id="date" aria-expanded="false"></button><div class="seg"><button data-v="b">양면</button><button data-v="s">단면</button></div></div>
@@ -411,6 +412,8 @@ function card(c,o,k){
 function measure(o){g.save();g.font=fnt(o.font,o.fs);const L=(o.text||' ').split('\n');o.w=Math.max(30,...L.map(s=>g.measureText(s).width))+o.fs*.3;o.h=L.length*o.fs*1.15+o.fs*.15;g.restore()}
 let EXP=false,NOHINT=false;
 const paintOf=(c,f,w,h)=>{if(!Array.isArray(f))return tint(f);const [dir,...q]=f,G=dir=='x'?c.createLinearGradient(-w/2,0,w/2,0):c.createLinearGradient(0,-h/2,0,h/2);q.forEach((v,i)=>G.addColorStop(i/(q.length-1),tint(v)));return G};
+/* 메모지 배경 그림: low 아래쪽에 또렷하게, full 전체에 연하게 */
+function memoArt(c,o,w,h){const im=o.art&&pics.get(o.art)?.img;if(!im)return;const W=im.naturalWidth,H=im.naturalHeight,rd=/circle|heart/.test(o.shape),full=o.artm=='full',f=full?Math.min(w*.94/W,h*.94/H):Math.min(w*(rd?.56:.86)/W,h*(rd?.46:.56)/H),b=o.shape=='bubble'?.16:rd?.13:.05;if(full)c.globalAlpha=.3;c.drawImage(im,-W*f/2,full?-H*f/2:h/2-h*b-H*f,W*f,H*f);c.globalAlpha=1}
 function draw(c,o,k=1){
   curT=o.th?S?.theme|0:0;c.save();c.translate(o.x,o.y);c.rotate(o.r);if(o.flip)c.scale(-1,1);const {w,h}=o;
   if(o.t=='img'){const p=pics.get(o.src),im=p?.img;if(im){
@@ -425,10 +428,10 @@ function draw(c,o,k=1){
   else if(o.t=='ph'){const im=pics.get(o.src)?.img;
     if(im&&(o.cut||o.crop)){c.fillStyle=paintOf(c,o.fill,w,h);c.fillRect(-w/2,-h/2,w,h);inFrame(c,im,-w/2,-h/2,w,h,o.crop)}else if(im)cover(c,im,-w/2,-h/2,w,h);else{if(!o.fig){c.fillStyle=paintOf(c,o.fill||'#f3f2f5',w,h);c.fillRect(-w/2,-h/2,w,h)}
       if(!EXP){const z=Math.min(w,h);c.strokeStyle='#a9a5b4';c.lineWidth=3;c.setLineDash([11,8]);c.beginPath();c.roundRect(-w/2+3,-h/2+3,w-6,h-6,o.fig?60:3);c.stroke();c.setLineDash([]);c.lineWidth=Math.max(3,z*.03);const q=Math.min(26,z*.13);c.beginPath();c.moveTo(-q,0);c.lineTo(q,0);c.moveTo(0,-q);c.lineTo(0,q);c.stroke();if(o.fig){c.fillStyle='#77728a';c.textAlign='center';c.font=fnt('Pretendard',34);c.fillText('캐릭터',0,86)}}}}
-  else if(o.t=='memo'&&o.fill){shape(c,o.shape,w,h);c.fillStyle=paintOf(c,o.fill,w,h);c.fill()}
+  else if(o.t=='memo'&&o.fill){shape(c,o.shape,w,h);c.fillStyle=paintOf(c,o.fill,w,h);c.fill();if(o.art){c.save();c.clip();memoArt(c,o,w,h);c.restore()}}
   else if(o.t=='memo'){
     shape(c,o.shape,w,h);c.fillStyle=C4(o.col)[1];shadow(c,k,!o.flat);c.fill();shadow(c,k,0);
-    c.save();c.clip();pat(c,o.pat,o.col,-w/2,-h/2,w,h,/gingham|check|plaid/.test(o.pat)?34:44,o.shape=='tab');c.restore();
+    c.save();c.clip();pat(c,o.pat,o.col,-w/2,-h/2,w,h,/gingham|check|plaid/.test(o.pat)?34:44,o.shape=='tab');memoArt(c,o,w,h);c.restore();
     if(o.shape=='tab'){c.beginPath();c.roundRect(-w/2+14,-h/2+14,w-28,h-28,Math.min(28,Math.min(w,h)*.18));c.setLineDash([16,11]);c.strokeStyle='#fff';c.lineWidth=4;c.stroke()}
     else if(!/torn|square/.test(o.shape)){shape(c,o.shape,w,h);c.strokeStyle=C4(o.col)[2];c.lineWidth=3;c.stroke()}}
   else if(o.t=='card')card(c,o,k);
@@ -521,7 +524,10 @@ function deco(S){
   I.splice(z,0,...id([sk('1_10',1650,436,100,-.05),sk('6_6',1662,1132,40,1.1)]));
   z=I.findIndex(o=>o.fill=='#ffffff'&&o.x>1800);I.splice(z+1,0,...id([sk('5_2',1745,1160,250,0,L),sk('5_2',2030,1190,210,0,L)]));I.push(...id([sk('5_6',1990,1000,92,.08)]));
   return true}
-async function builtin(hid){await Promise.all([...Object.keys(ST),...Object.keys(PIC)].map(async n=>{try{const q=await fetch('st/'+n+'.webp');if(!q.ok)return;const p={id:'b_'+n,b:1,raw:n in PIC,blob:await q.blob()};if(n=='5_5'||hid.includes(p.id))p.hid=true;await loadPic(p)}catch{}}));panel();paint()}
+const PACK=['animal','weather','point','desk','eat','season','home','music','play','day','scene'];let wait=new Set();
+async function builtin(hid){await Promise.all([...Object.keys(ST),...Object.keys(PIC)].map(async n=>{try{const q=await fetch('st/'+n+'.webp');if(!q.ok)return;const p={id:'b_'+n,b:1,raw:n in PIC,blob:await q.blob()};if(n=='5_5'||hid.includes(p.id))p.hid=true;await loadPic(p)}catch{}}));panel();paint();
+  const all=[...days.values()].join()+JSON.stringify([S,memo,scenes,mine0]);wait=new Set(PACK);
+  for(const k of [...PACK].sort((a,b)=>all.includes('b_k'+b+'_')-all.includes('b_k'+a+'_'))){try{const L=await(await fetch(`st/k_${k}.json`)).json();await Promise.all(L.map((d,i)=>{const p={id:`b_k${k}_${i}`,b:1,raw:false,blob:unb64('data:image/webp;base64,'+d)};if(hid.includes(p.id))p.hid=true;pics.set(p.id,p);return loadPic(p).catch(()=>pics.delete(p.id))}))}catch{}wait.delete(k);if($('pk').open)pkr();else if(side&&(tab=='pic'&&(cat=='food'?'eat':cat)==k||tab=='memo'&&k=='scene'))panel();paint()}}
 const PIC={};
 const focus=(n,w,h,z,fx,fy)=>{const [a,b]=PIC[n],f=Math.max(w/a,h/b)*z;return{z,x:(.5-fx)*a*f/w,y:(.5-fy)*b*f/h}};
 function photos(S){
@@ -603,7 +609,7 @@ function keep(){days.set(ID(),last);put('d:'+ID(),last);clearTimeout(keep.t);kee
 function travel(a,b){if(!a.length)return;b.push(last);last=a.pop();S=JSON.parse(last);if(!it())sel=null;keep();fonts();chrome();panel();ui()}
 function ui(){const co=it(),cu=isCut(co),c=document.body.classList;c.toggle('fm',fmode);c.toggle('sel',!!co&&!(cu&&!co.src));$('undo').disabled=!past.length;$('redo').disabled=!next.length;for(const i of ['czo','czi','cout'])$(i).hidden=!cu;for(const i of ['up','down','dup','flip','del','fixit'])$(i).hidden=cu;
   const on=fmode?'body':GRP.includes(tab)?'memo':tab;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',(side||fmode)&&b.dataset.t==on));paint()}
-function select(id){if(sel==id)return ui();sel=id;act1=0;const o=it();if(o){const t=tabOf(o);for(const k in cur[t])if(o[k]!=null)cur[t][k]=o[k];tab=t;insp=true;if(o.t=='ph'&&!side&&!fmode)return openSide(true)}panel();ui()}
+function select(id){if(sel==id)return ui();sel=id;act1=0;const o=it();if(o){const t=tabOf(o);for(const k in cur[t])if(o[k]!=null)cur[t][k]=o[k];if(t=='memo'){cur.memo.art=o.art||null;cur.memo.artm=o.artm||null}tab=t;insp=true;if(o.t=='ph'&&!side&&!fmode)return openSide(true)}panel();ui()}
 function add(o){const [W,H]=sz(),n=S.items.length%5;S.items.push({id:nid(),x:W/2-Z.x/V.k+(n-2)*24,y:H/2-Z.y/V.k+(n-2)*24,r:0,...o});sel=S.items.at(-1).id;act1=0;insp=false;commit();if(mob.matches&&document.body.classList.contains('pick'))openSide(false);else panel()}
 async function fonts(){const a=S.items.filter(o=>o.t=='text'||o.t=='card'||o.t=='body');await Promise.all([document.fonts.load(fnt('Jua',40),'0123456789'),document.fonts.load('38px LeeSeoyun','가'),document.fonts.load('800 20px Montserrat','A'),document.fonts.load(fnt('Gaegu',26),'a'+a.map(o=>o.note||'').join('')),...a.map(o=>document.fonts.load(fnt(o.font||'Gaegu',40),(o.text||'')+(o.title||'')+(o.sub||'')+(o.lines||'')+' ').catch(()=>0))]).catch(()=>0);a.forEach(o=>o.t=='text'&&measure(o));paint()}
 function load1(d,v=view,x){
@@ -831,11 +837,11 @@ const cols=on=>`<div class="row">${COL.map((c,i)=>`<button class="col" data-col=
 const inks=on=>`<div class="row">${INK.map(k=>`<button class="col" data-ink="${k}" style="background:${k}" aria-label="글씨 색 ${k}" ${pr(k==on)}></button>`).join('')}</div>`;
 const fns=on=>`<div class="row">${FONT.map((f,i)=>`<button data-font="${f}" style="font-family:'${f}',Pretendard;font-size:17px" ${pr(f==(OLD[on]||on))}>${FN[i]}</button>`).join('')}</div>`;
 const btn=(a,l,on)=>`<div class="row">${l.map(([k,n])=>`<button data-${a}="${k}" ${pr(k==on)}>${n}</button>`).join('')}</div>`;
-const CAT=[['mine','내 그림'],['food','음식'],['flower','꽃·레이스'],['thing','소품'],['ball','야구·책'],['photo','사진']];
+const CAT=[['mine','내 그림'],['animal','동물'],['weather','날씨'],['point','포인트'],['desk','문구'],['food','음식'],['flower','꽃·레이스'],['season','계절'],['home','집·일상'],['thing','소품'],['music','음악'],['play','영화·게임'],['day','기념일'],['ball','야구·책'],['photo','사진']];
 const isOwn=c=>c=='mine'||cats.list.some(q=>q.id==c), esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`), putCats=()=>put('cats',cats);
-const catOf=p=>cats.map[p.id]?cats.map[p.id]:!p.b?'mine':/^b_(0|9|10|11)_|^b_r1_1$/.test(p.id)?'food':/^b_[4-7]_/.test(p.id)?'flower':/^b_r/.test(p.id)?'ball':/^b_[cm]_/.test(p.id)?'photo':'thing';
+const catOf=p=>cats.map[p.id]?cats.map[p.id]:!p.b?'mine':/^b_k/.test(p.id)?p.id.split('_')[1].slice(1).replace(/^eat$/,'food'):/^b_(0|9|10|11)_|^b_r1_1$/.test(p.id)?'food':/^b_[4-7]_/.test(p.id)?'flower':/^b_r/.test(p.id)?'ball':/^b_[cm]_/.test(p.id)?'photo':'thing';
 const chips=full=>`<div class="row chips">${[CAT[0],...cats.list.map(c=>[c.id,esc(c.n)]),...CAT.slice(1)].map(([k,n])=>`<button data-cat="${k}" ${pr(k==cat)}>${n}</button>`).join('')}${full?'':'<button class="add" data-newcat>+ 새 분류</button>'}</div>`;
-const lib=full=>{const L=[...pics.values()].filter(p=>!p.hid);if(!cat||!isOwn(cat)&&!CAT.some(c=>c[0]==cat))cat=L.some(p=>!p.b)?'mine':'food';const td=tidy&&!full,cu=cat!='mine'&&isOwn(cat);return chips(full)+(td?`<div id="tdb"><b>${picked.size?`${picked.size}개 골랐습니다`:'정리할 스티커를 누르세요'}</b><button data-mv ${picked.size?'':'disabled'}>분류 옮기기</button><button class="rd" data-rmp ${picked.size?'':'disabled'}>삭제</button>${cu?'<button data-ren>분류 이름 바꾸기</button><button class="rd" data-rmc>분류 없애기</button>':''}</div>`:'')+`<div class="lib">${isOwn(cat)&&!full&&!td?`<div><button class="pic new" id="pick">${ico('pic')}배경 지워서 불러오기</button></div><div><button class="pic new" id="photo">${ico('big')}사진 그대로 불러오기</button></div>`:''}${L.filter(p=>catOf(p)==cat).map(p=>`<div><button class="pic" data-pic="${p.id}" aria-label="${td?'고르기':'그림 넣기'}" ${td?pr(picked.has(p.id)):''}><img src="${p.url}" alt="" loading="lazy" decoding="async"></button>${full?`<button class="x" data-rm="${p.id}" aria-label="목록에서 빼기">X</button>`:''}</div>`).join('')}</div>`};
+const lib=full=>{const L=[...pics.values()].filter(p=>!p.hid&&p.img);if(!cat||!isOwn(cat)&&!CAT.some(c=>c[0]==cat))cat=L.some(p=>!p.b)?'mine':'food';const td=tidy&&!full,cu=cat!='mine'&&isOwn(cat);return chips(full)+(td?`<div id="tdb"><b>${picked.size?`${picked.size}개 골랐습니다`:'정리할 스티커를 누르세요'}</b><button data-mv ${picked.size?'':'disabled'}>분류 옮기기</button><button class="rd" data-rmp ${picked.size?'':'disabled'}>삭제</button>${cu?'<button data-ren>분류 이름 바꾸기</button><button class="rd" data-rmc>분류 없애기</button>':''}</div>`:'')+`<div class="lib">${isOwn(cat)&&!full&&!td?`<div><button class="pic new" id="pick">${ico('pic')}배경 지워서 불러오기</button></div><div><button class="pic new" id="photo">${ico('big')}사진 그대로 불러오기</button></div>`:''}${L.filter(p=>catOf(p)==cat).map(p=>`<div><button class="pic" data-pic="${p.id}" aria-label="${td?'고르기':'그림 넣기'}" ${td?pr(picked.has(p.id)):''}><img src="${p.url}" alt="" loading="lazy" decoding="async"></button>${full?`<button class="x" data-rm="${p.id}" aria-label="목록에서 빼기">X</button>`:''}</div>`).join('')}</div>`+(wait.has(cat=='food'?'eat':cat)?'<p class="msg">스티커를 불러오는 중입니다.</p>':'')};
 const load='<p id="msg" role="status"></p>';
 function panel(){
   const P=$('panel'),o=it(),c=cur[tab],mine=o&&tabOf(o)==tab,sig=tab+cat+(mine?sel:''),keepS=P.dataset.s==sig?[P.scrollTop,...[...P.querySelectorAll('.row')].map(r=>r.scrollLeft)]:[0];P.dataset.s=sig;let h='';
@@ -847,7 +853,7 @@ function panel(){
   $('tab-body').hidden=S.kind=='diary';
   if(tab=='body')h=(mine?lab('밑줄')+btn('ls',[['solid','실선'],['dash','점선'],['none','없음']],o.ls||'solid')+((o.ls||'solid')=='none'?'':lab('밑줄 색')+`<div class="row">${LNC.map(k=>`<button class="col" data-line="${k}" style="background:${k}" aria-label="밑줄 색 ${k}" ${pr(k==o.line)}></button>`).join('')}</div>`)+`<label class="rg" for="bfs">글씨 크기<input type="range" id="bfs" min="18" max="80" step="2" value="${Math.round(o.fs||34)}"></label>`+lab('폰트')+fns(o.font||'Gaegu')+lab('글씨 색')+inks(o.ink||'#45415f')+`<label class="ck"><input type="checkbox" id="fl" ${o.nf?'':'checked'}>글이 스티커를 피해 가기</label>`:lab('바꾸고 싶은 종이, 글 칸, 사진 칸, 레이스를 페이지에서 누르세요'))+lab('칸 추가')+`<div class="two"><button id="addb">글 칸 추가</button><button id="addp">사진 칸 추가</button></div><p></p><button id="savet" class="main wide">내 템플릿으로 저장</button><p class="msg" id="smsg" role="status"></p>`;
   if(tab=='tape')h=`<button class="main wide" data-add>테이프 붙이기</button><p></p>`+lab('무늬')+pats(c.pat)+lab('색')+cols(c.col);
-  if(tab=='memo')h=`<button class="main wide" data-add>메모지 붙이기</button><p></p>`+lab('모양')+`<div class="row">${SHAPE.map(([k,n])=>`<button class="sw" data-shape="${k}" aria-label="${n}" title="${n}" ${pr(k==c.shape)}><canvas width="116" height="116"></canvas></button>`).join('')}</div>`+lab('무늬')+pats(c.pat)+lab('색')+cols(c.col);
+  if(tab=='memo')h=`<button class="main wide" data-add>메모지 붙이기</button><p></p>`+lab('모양')+`<div class="row">${SHAPE.map(([k,n])=>`<button class="sw" data-shape="${k}" aria-label="${n}" title="${n}" ${pr(k==c.shape)}><canvas width="116" height="116"></canvas></button>`).join('')}</div>`+lab('배경 그림')+`<div class="row arts"><button data-art="" ${pr(!c.art)}>없음</button>${[...pics.values()].filter(p=>/^b_kscene_/.test(p.id)&&p.img).map(p=>`<button data-art="${p.id}" aria-label="배경 그림" ${pr(p.id==c.art)}><img src="${p.url}" alt=""></button>`).join('')}</div>`+(c.art?btn('artm',[['low','아래에 또렷하게'],['full','전체에 연하게']],c.artm||'low'):'')+lab('무늬')+pats(c.pat)+lab('색')+cols(c.col);
   if(tab=='text')h=`<textarea class="in" id="txt" rows="2" aria-label="글씨 내용" placeholder="여기에 글씨를 쓰세요"></textarea><button class="main wide" data-add>${mine?'새 글씨 넣기':'글씨 넣기'}</button><p></p>`+lab('글씨체')+fns(c.font)+lab('색')+inks(c.ink)+`<label class="ck"><input type="checkbox" id="edge" ${c.edge?'checked':''}>글씨 테두리</label>`;
   if(tab=='pen')h=lab('굵기')+btn('lw',[[4,'가늘게'],[7,'보통'],[14,'굵게'],[34,'형광펜처럼']],c.lw)+lab('색')+inks(c.ink);
   if(tab=='pic')h=(o?.t=='ph'?lab(o.fig?'캐릭터 자리입니다. 아래 그림을 누르면 땡땡이 테두리로 들어갑니다':'그림 칸입니다. 아래 그림을 누르면 칸에 들어갑니다'):own?lab('스티커 테두리')+btn('edge',EDGE,o.edge||'none')+((o.edge||'none')=='none'?'':`<label class="rg" for="ew">테두리 두께<input type="range" id="ew" min="0.3" max="3" step="0.1" value="${o.ew||1}"></label>`)+lab('테두리 색')+cols(o.col||0)+lab('스티커 모양')+btn('look',LOOK,o.look||'flat'):'')+(own?'':load+lib())+(own||tidy||!isOwn(cat)?'':lab('배경 지워서 불러올 때')+`<label class="ck"><input type="checkbox" data-opt="cut" ${opt.cut?'checked':''}>단색 배경 지우기</label><label class="ck"><input type="checkbox" data-opt="split" ${opt.split?'checked':''}>그림 한 장에 여러 개 있으면 따로 자르기</label>`);
@@ -886,6 +892,7 @@ $('panel').onclick=e=>{
   if(b.id=='unslot'){o.src=[...(o.src||[])];o.src[act1]=null;commit();return panel()}
   if(d.pal){o.pal=+d.pal;delete o.th;commit();return panel()}
   if(tidy&&d.pic){picked.has(d.pic)?picked.delete(d.pic):picked.add(d.pic);return panel()}
+  if('art' in d||d.artm){const k=d.artm?'artm':'art',v=d[k]||null;c[k]=v;if(mine)o[k]=v;commit();return panel()}
   if(d.pic){const p=pics.get(d.pic);
     if(o?.t=='ph'){if(!o.fig){o.src=p.id;delete o.crop}else{const a=p.img.naturalWidth/p.img.naturalHeight,b=o.w/o.h,w=(a>b?o.w:o.h*a)*.92,n={id:o.id,t:'img',src:p.id,x:o.x,y:o.y,r:0,w,h:w/a,edge:p.raw?'none':o.edge,col:o.hc,look:'flat'};S.items[S.items.indexOf(o)]=n}commit();if(mob.matches)sel=null,openSide(false);return panel()}
     if(q?.s){o.src=[...(o.src||[])];for(let i=0;i<q.s;i++)o.src[i]??=null;o.src[act1]=p.id;if(o.crops)o.crops=o.crops.map((v,i)=>i==act1?null:v);act1=(act1+1)%q.s;commit();return panel()}
