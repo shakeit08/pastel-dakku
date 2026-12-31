@@ -521,7 +521,7 @@ function deco(S){
   I.splice(z,0,...id([sk('1_10',1650,436,100,-.05),sk('6_6',1662,1132,40,1.1)]));
   z=I.findIndex(o=>o.fill=='#ffffff'&&o.x>1800);I.splice(z+1,0,...id([sk('5_2',1745,1160,250,0,L),sk('5_2',2030,1190,210,0,L)]));I.push(...id([sk('5_6',1990,1000,92,.08)]));
   return true}
-async function builtin(hid){await Promise.all([...Object.keys(ST),...Object.keys(PIC)].map(async n=>{try{const q=await fetch('st/'+n+'.webp');if(!q.ok)return;const p={id:'b_'+n,b:1,raw:n in PIC,blob:await q.blob()};if(hid.includes(p.id))p.hid=true;await loadPic(p)}catch{}}));panel();paint()}
+async function builtin(hid){await Promise.all([...Object.keys(ST),...Object.keys(PIC)].map(async n=>{try{const q=await fetch('st/'+n+'.webp');if(!q.ok)return;const p={id:'b_'+n,b:1,raw:n in PIC,blob:await q.blob()};if(n=='5_5'||hid.includes(p.id))p.hid=true;await loadPic(p)}catch{}}));panel();paint()}
 const PIC={};
 const focus=(n,w,h,z,fx,fy)=>{const [a,b]=PIC[n],f=Math.max(w/a,h/b)*z;return{z,x:(.5-fx)*a*f/w,y:(.5-fy)*b*f/h}};
 function photos(S){
