@@ -161,6 +161,9 @@ dialog h2{font-size:17px;margin:0 0 8px}
  #mo{margin-right:12px;margin-top:60px}
 }
 @media(min-width:900px),(hover:hover) and (pointer:fine){.row,#panel .row{flex-wrap:wrap;overflow:visible}#panel,#calb,dialog{scrollbar-width:thin;scrollbar-color:var(--mid) transparent}}
+#tdb{position:sticky;top:-2px;z-index:2;background:var(--card);padding:2px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}#tdb b{margin-right:auto;font-size:14px}#tdb button{min-height:38px;padding:0 12px;font-size:14px}#tdb .rd{color:#c22a50}
+.lib .pic[aria-pressed=true]::after{content:"✓";position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;background:var(--main);color:#fff;font:700 14px/22px Pretendard,sans-serif;text-align:center}
+.chips .add{background:none!important;border:1.5px dashed var(--mid)!important;color:var(--sub)}#cdb{display:grid;gap:8px;margin-bottom:8px}#cdb h2{margin:0}
 #hcl{display:none}@media(min-width:900px){#hcl{display:grid}}
 </style>
 <div class="tb" id="tl"><button id="date" aria-expanded="false"></button><div class="seg"><button data-v="b">양면</button><button data-v="s">단면</button></div></div>
@@ -191,6 +194,7 @@ dialog h2{font-size:17px;margin:0 0 8px}
 <input type="file" id="bkf" hidden>
 <dialog id="skd"><h2>앱 색</h2><div id="sks"></div><label id="skc" for="skp">직접 고르기<input type="color" id="skp" value="#a5a5ac"></label><button id="sko" class="wide">닫기</button></dialog>
 <dialog id="gal"><h2>템플릿</h2><p class="msg" id="glm" style="margin:0"></p><div id="gl"></div><button id="glo" class="wide">닫기</button></dialog>
+<dialog id="cd"><div id="cdb"></div><button id="cdx" class="wide">닫기</button></dialog>
 <dialog id="sd"><label class="lab" for="sdt" id="sdl"></label><textarea class="in" id="sdt" rows="6" placeholder="한 줄에 하나씩"></textarea><button id="sdo" class="wide">닫기</button></dialog>
 
 <script>
@@ -586,13 +590,13 @@ function swap(i){
   return q}
 
 /* 상태 */
-const mob=matchMedia('(max-width:899px)');let Zs=null, fmode=false, mine0=[], insp=false, tidy=false, cat='', grp='memo';let ed=false, view='b', side=false, sfx='#s1';const mood=new Map(), sched=new Map();let memo=[{t:'',p:null}], mi=0, scenes=[{}], si=0;
+const mob=matchMedia('(max-width:899px)');let Zs=null, fmode=false, mine0=[], cats={list:[],map:{}}, picked=new Set(), insp=false, tidy=false, cat='', grp='memo';let ed=false, view='b', side=false, sfx='#s1';const mood=new Map(), sched=new Map();let memo=[{t:'',p:null}], mi=0, scenes=[{}], si=0;
 let S={size:0,wh:[2048,1197],fill:'#ffffff',pat:'plain',col:7,items:[]};
 let sel=null, past=[], next=[], tab='pic', last=JSON.stringify(S), V={k:1,x:0,y:0}, Z={z:1,x:0,y:1e9}, db=null, raf=0, note='', drag=null, raw=false, act1=0, M=dt(D);
 const pics=new Map(), days=new Map(), cur={body:{ls:'solid',line:'#ece4e6',font:'Gaegu',ink:'#45415f'},tape:{pat:'grad',col:0},memo:{shape:'tab',pat:'plain',col:2},text:{font:'Gaegu',ink:INK[1],edge:true},card:{col:0,font:'Gaegu',pat:'dot'},pic:{edge:'none',col:0,look:'flat',ew:1},pen:{ink:INK[0],lw:7}}, opt={cut:true,split:true};
 const it=()=>S.items.find(o=>o.id==sel), tabOf=o=>o.t=='img'||o.t=='ph'?'pic':o.t, ID=()=>D+(view=='b'?'#b':sfx), sheets=()=>[...days.keys()].filter(k=>k.startsWith(D)&&k!=D+'#b').map(k=>k.slice(10)).sort((a,b)=>rank(a)-rank(b)), rank=k=>k.startsWith('#s')?10+ +k.slice(2):['#a','','#c'].indexOf(k), penOn=()=>side&&tab=='pen';
 function bigView(v){document.body.classList.toggle('big',v);if(v){sel=null;if(side)openSide(false)}Z={z:1,x:0,y:1e9};ui()}
-function openSide(v){if(v)document.body.classList.remove('big');side=v;document.body.classList.toggle('side',v);if(v)panel();else tidy=false;ui()}
+function openSide(v){if(v)document.body.classList.remove('big');side=v;document.body.classList.toggle('side',v);if(v)panel();else{tidy=false;picked.clear()}ui()}
 const paint=()=>{raf||=requestAnimationFrame(()=>{raf=0;render()})};
 function commit(){const j=JSON.stringify(S);if(j!=last){past.push(last);if(past.length>80)past.shift();next=[];last=j;keep()}ui()}
 function keep(){days.set(ID(),last);put('d:'+ID(),last);clearTimeout(keep.t);keep.t=setTimeout(()=>{cal();chrome()},300)}
@@ -615,14 +619,14 @@ const rq=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.er
 async function openDb(){const r=indexedDB.open('pastel-dakku',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('pic',{keyPath:'id'})};return rq(r)}
 const os=(n,m='readwrite')=>db.transaction(n,m).objectStore(n);
 function put(k,v){try{db&&os('kv').put(v,k)}catch{}}
-async function loadPic(p){const im=new Image();im.src=p.url=URL.createObjectURL(p.blob);await im.decode();p.img=im;pics.set(p.id,p)}
+async function loadPic(p){const im=new Image();const ok=new Promise((y,n)=>{im.onload=y;im.onerror=n});im.src=p.url=URL.createObjectURL(p.blob);await ok;p.img=im;pics.set(p.id,p)}
 async function boot(){
   let bhid=[],done=false;try{db=await openDb();const ks=await rq(os('kv','readonly').getAllKeys()),vs=await rq(os('kv','readonly').getAll());let old=null,moved=false,got=0;
-    ks.forEach((k,i)=>{if(k.startsWith('d:'))days.set(k.slice(2),vs[i]);else if(k.startsWith('m:'))mood.set(k.slice(2),vs[i]);else if(k.startsWith('s:'))sched.set(k.slice(2),vs[i]);else if(k=='page')old=vs[i];else if(k=='moved')moved=true;else if(k=='memo'){memo=vs[i];got=1}else if(k=='fix'&&!got)memo=[{t:vs[i],p:null}];else if(k=='scenes')scenes=vs[i];else if(k=='bhid')bhid=vs[i];else if(k=='book1')done=true;else if(k=='view')view=vs[i]=='s'?'s':'b';else if(k=='lastT')lastT=vs[i];else if(k=='mytpl')mine0=vs[i];else if(k=='skin'&&vs[i]!=skin)paintApp(vs[i])});
+    ks.forEach((k,i)=>{if(k.startsWith('d:'))days.set(k.slice(2),vs[i]);else if(k.startsWith('m:'))mood.set(k.slice(2),vs[i]);else if(k.startsWith('s:'))sched.set(k.slice(2),vs[i]);else if(k=='page')old=vs[i];else if(k=='moved')moved=true;else if(k=='memo'){memo=vs[i];got=1}else if(k=='fix'&&!got)memo=[{t:vs[i],p:null}];else if(k=='scenes')scenes=vs[i];else if(k=='bhid')bhid=vs[i];else if(k=='book1')done=true;else if(k=='view')view=vs[i]=='s'?'s':'b';else if(k=='lastT')lastT=vs[i];else if(k=='mytpl')mine0=vs[i];else if(k=='cats')cats=vs[i];else if(k=='skin'&&vs[i]!=skin)paintApp(vs[i])});
     for(const [k,v] of days)if(!k.includes('#')&&!mood.has(k)){const q=JSON.parse(v).mood;if(q!=null)mood.set(k,q)}
     /* 예전 버전에서 꾸미던 한 장은 오늘 날짜로 옮긴다 (비율 번호가 하나씩 밀림) */
     if(old&&!moved){const s=JSON.parse(old);s.size=(s.size||0)+1;s.mood=null;if(!days.has(D)){days.set(D,JSON.stringify(s));put('d:'+D,days.get(D))}put('moved',1)}
-    const all=[...days.values()].join()+JSON.stringify([memo,scenes,mine0]);for(const p of await rq(os('pic','readonly').getAll())){if(p.hid&&!all.includes(p.id)){os('pic').delete(p.id);continue}await loadPic(p).catch(()=>0)}}catch{}
+    const all=[...days.values()].join()+JSON.stringify([memo,scenes,mine0]);const own=(await rq(os('pic','readonly').getAll())).filter(p=>{if(p.hid&&!all.includes(p.id)){os('pic').delete(p.id);return false}pics.set(p.id,p);return true});await Promise.all(own.map(p=>loadPic(p).catch(()=>pics.delete(p.id))))}catch{}
   load1(D);
   mem();scene();builtin(bhid)
 }
@@ -828,9 +832,10 @@ const inks=on=>`<div class="row">${INK.map(k=>`<button class="col" data-ink="${k
 const fns=on=>`<div class="row">${FONT.map((f,i)=>`<button data-font="${f}" style="font-family:'${f}',Pretendard;font-size:17px" ${pr(f==(OLD[on]||on))}>${FN[i]}</button>`).join('')}</div>`;
 const btn=(a,l,on)=>`<div class="row">${l.map(([k,n])=>`<button data-${a}="${k}" ${pr(k==on)}>${n}</button>`).join('')}</div>`;
 const CAT=[['mine','내 그림'],['food','음식'],['flower','꽃·레이스'],['thing','소품'],['ball','야구·책'],['photo','사진']];
-const catOf=p=>!p.b?'mine':/^b_(0|9|10|11)_|^b_r1_1$/.test(p.id)?'food':/^b_[4-7]_/.test(p.id)?'flower':/^b_r/.test(p.id)?'ball':/^b_[cm]_/.test(p.id)?'photo':'thing';
-const chips=()=>`<div class="row chips">${CAT.map(([k,n])=>`<button data-cat="${k}" ${pr(k==cat)}>${n}</button>`).join('')}</div>`;
-const lib=full=>{const L=[...pics.values()].filter(p=>!p.hid);if(!cat)cat=L.some(p=>!p.b)?'mine':'food';return chips()+`<div class="lib">${cat=='mine'&&!full?`<div><button class="pic new" id="pick">${ico('pic')}배경 지워서 불러오기</button></div><div><button class="pic new" id="photo">${ico('big')}사진 그대로 불러오기</button></div>`:''}${L.filter(p=>catOf(p)==cat).map(p=>`<div><button class="pic" data-pic="${p.id}" aria-label="그림 넣기"><img src="${p.url}" alt=""></button>${tidy||full?`<button class="x" data-rm="${p.id}" aria-label="목록에서 빼기">X</button>`:''}</div>`).join('')}</div>`};
+const isOwn=c=>c=='mine'||cats.list.some(q=>q.id==c), esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`), putCats=()=>put('cats',cats);
+const catOf=p=>cats.map[p.id]?cats.map[p.id]:!p.b?'mine':/^b_(0|9|10|11)_|^b_r1_1$/.test(p.id)?'food':/^b_[4-7]_/.test(p.id)?'flower':/^b_r/.test(p.id)?'ball':/^b_[cm]_/.test(p.id)?'photo':'thing';
+const chips=full=>`<div class="row chips">${[CAT[0],...cats.list.map(c=>[c.id,esc(c.n)]),...CAT.slice(1)].map(([k,n])=>`<button data-cat="${k}" ${pr(k==cat)}>${n}</button>`).join('')}${full?'':'<button class="add" data-newcat>+ 새 분류</button>'}</div>`;
+const lib=full=>{const L=[...pics.values()].filter(p=>!p.hid);if(!cat||!isOwn(cat)&&!CAT.some(c=>c[0]==cat))cat=L.some(p=>!p.b)?'mine':'food';const td=tidy&&!full,cu=cat!='mine'&&isOwn(cat);return chips(full)+(td?`<div id="tdb"><b>${picked.size?`${picked.size}개 골랐습니다`:'정리할 스티커를 누르세요'}</b><button data-mv ${picked.size?'':'disabled'}>분류 옮기기</button><button class="rd" data-rmp ${picked.size?'':'disabled'}>삭제</button>${cu?'<button data-ren>분류 이름 바꾸기</button><button class="rd" data-rmc>분류 없애기</button>':''}</div>`:'')+`<div class="lib">${isOwn(cat)&&!full&&!td?`<div><button class="pic new" id="pick">${ico('pic')}배경 지워서 불러오기</button></div><div><button class="pic new" id="photo">${ico('big')}사진 그대로 불러오기</button></div>`:''}${L.filter(p=>catOf(p)==cat).map(p=>`<div><button class="pic" data-pic="${p.id}" aria-label="${td?'고르기':'그림 넣기'}" ${td?pr(picked.has(p.id)):''}><img src="${p.url}" alt="" loading="lazy" decoding="async"></button>${full?`<button class="x" data-rm="${p.id}" aria-label="목록에서 빼기">X</button>`:''}</div>`).join('')}</div>`};
 const load='<p id="msg" role="status"></p>';
 function panel(){
   const P=$('panel'),o=it(),c=cur[tab],mine=o&&tabOf(o)==tab,sig=tab+cat+(mine?sel:''),keepS=P.dataset.s==sig?[P.scrollTop,...[...P.querySelectorAll('.row')].map(r=>r.scrollLeft)]:[0];P.dataset.s=sig;let h='';
@@ -845,7 +850,7 @@ function panel(){
   if(tab=='memo')h=`<button class="main wide" data-add>메모지 붙이기</button><p></p>`+lab('모양')+`<div class="row">${SHAPE.map(([k,n])=>`<button class="sw" data-shape="${k}" aria-label="${n}" title="${n}" ${pr(k==c.shape)}><canvas width="116" height="116"></canvas></button>`).join('')}</div>`+lab('무늬')+pats(c.pat)+lab('색')+cols(c.col);
   if(tab=='text')h=`<textarea class="in" id="txt" rows="2" aria-label="글씨 내용" placeholder="여기에 글씨를 쓰세요"></textarea><button class="main wide" data-add>${mine?'새 글씨 넣기':'글씨 넣기'}</button><p></p>`+lab('글씨체')+fns(c.font)+lab('색')+inks(c.ink)+`<label class="ck"><input type="checkbox" id="edge" ${c.edge?'checked':''}>글씨 테두리</label>`;
   if(tab=='pen')h=lab('굵기')+btn('lw',[[4,'가늘게'],[7,'보통'],[14,'굵게'],[34,'형광펜처럼']],c.lw)+lab('색')+inks(c.ink);
-  if(tab=='pic')h=(o?.t=='ph'?lab(o.fig?'캐릭터 자리입니다. 아래 그림을 누르면 땡땡이 테두리로 들어갑니다':'그림 칸입니다. 아래 그림을 누르면 칸에 들어갑니다'):own?lab('스티커 테두리')+btn('edge',EDGE,o.edge||'none')+((o.edge||'none')=='none'?'':`<label class="rg" for="ew">테두리 두께<input type="range" id="ew" min="0.3" max="3" step="0.1" value="${o.ew||1}"></label>`)+lab('테두리 색')+cols(o.col||0)+lab('스티커 모양')+btn('look',LOOK,o.look||'flat'):'')+(own?'':load+lib())+(own||cat!='mine'?'':lab('배경 지워서 불러올 때')+`<label class="ck"><input type="checkbox" data-opt="cut" ${opt.cut?'checked':''}>단색 배경 지우기</label><label class="ck"><input type="checkbox" data-opt="split" ${opt.split?'checked':''}>그림 한 장에 여러 개 있으면 따로 자르기</label>`);
+  if(tab=='pic')h=(o?.t=='ph'?lab(o.fig?'캐릭터 자리입니다. 아래 그림을 누르면 땡땡이 테두리로 들어갑니다':'그림 칸입니다. 아래 그림을 누르면 칸에 들어갑니다'):own?lab('스티커 테두리')+btn('edge',EDGE,o.edge||'none')+((o.edge||'none')=='none'?'':`<label class="rg" for="ew">테두리 두께<input type="range" id="ew" min="0.3" max="3" step="0.1" value="${o.ew||1}"></label>`)+lab('테두리 색')+cols(o.col||0)+lab('스티커 모양')+btn('look',LOOK,o.look||'flat'):'')+(own?'':load+lib())+(own||tidy||!isOwn(cat)?'':lab('배경 지워서 불러올 때')+`<label class="ck"><input type="checkbox" data-opt="cut" ${opt.cut?'checked':''}>단색 배경 지우기</label><label class="ck"><input type="checkbox" data-opt="split" ${opt.split?'checked':''}>그림 한 장에 여러 개 있으면 따로 자르기</label>`);
   if(tab=='card'){const q=mine&&K[o.kind];h='';
     if(q){h+=q.f.map(f=>f=='lines'?`<textarea class="in" data-f="lines" id="f-lines" rows="3" aria-label="${HINT[f]}" placeholder="${HINT[f]}"></textarea>`:`<input class="in" data-f="${f}" id="f-${f}" aria-label="${HINT[f]}" placeholder="${HINT[f]}">`).join('');
       if(o.kind=='todo')h+=lab('다 한 일')+`<div class="row" id="chk"></div>`;
@@ -868,18 +873,30 @@ function checks(){const o=it(),e=$('chk');if(e&&o)e.innerHTML=(o.lines||'').spli
 function make(k){const q=K[k],d=dt(D);return{t:'card',kind:k,col:k=='cal'?6:cur.card.col,pat:cur.card.pat,font:k=='cal'?'Galmuri11':cur.card.font,x:0,y:0,r:0,w:q.w,h:q.h,fs:q.fs,title:k=='cal'?`${d.getMonth()+1}월`:k=='panel'?md(d):k=='strip'?D.slice(2).replaceAll('-','.'):q.title,sub:k=='cal'?''+d.getDate():q.sub,lines:q.lines,i:0,src:[]}}
 function setLook(o,l){const im=pics.get(o.src).img,a=im.naturalHeight/im.naturalWidth;o.look=l;o.h=l=='pola'?o.w*(.86*a+.294):o.w*a}
 function rmPic(i){const p=pics.get(i);p.hid=true;if(p.b)return put('bhid',[...pics.values()].filter(q=>q.b&&q.hid).map(q=>q.id));try{db&&os('pic').put({id:p.id,blob:p.blob,raw:p.raw,hid:true})}catch{}}
-$('hdr').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='hcl')return openSide(false);if(b.dataset.grp){tab=b.dataset.grp;sel=null}else tidy=!tidy;panel();ui()};
+$('hdr').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='hcl')return openSide(false);if(b.dataset.grp){tab=b.dataset.grp;sel=null}else{tidy=!tidy;picked.clear()}panel();ui()};
+/* 내가 만드는 스티커 분류 */
+const newCat=n=>{const id='c'+nid();cats.list.push({id,n});putCats();return id};
+function askName(t,v,f){$('cdb').innerHTML=`<h2>${t}</h2><input class="in" id="cdn" maxlength="12" aria-label="분류 이름" placeholder="분류 이름"><button class="main" id="cdo">확인</button>`;$('cdn').value=v;const go=()=>{const n=$('cdn').value.trim();if(!n)return $('cdn').focus();$('cd').close();f(n)};$('cdo').onclick=go;$('cdn').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)go()};if(!$('cd').open)$('cd').showModal();$('cdn').focus()}
+function moveTo(c){picked.forEach(i=>{if(c=='mine'&&!pics.get(i).b)delete cats.map[i];else cats.map[i]=c});putCats();picked.clear();cat=c;panel()}
+function askMove(){$('cdb').innerHTML=`<h2>어느 분류로 옮길까요</h2>`+[CAT[0],...cats.list.map(c=>[c.id,esc(c.n)])].filter(c=>c[0]!=cat).map(([k,n])=>`<button data-to="${k}">${n}</button>`).join('')+`<button class="main" data-to="">새 분류 만들어서 옮기기</button>`;$('cdb').querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{if(b.dataset.to){$('cd').close();moveTo(b.dataset.to)}else askName('새 분류','',n=>moveTo(newCat(n)))});$('cd').showModal()}
+$('cdx').onclick=()=>$('cd').close();
 $('panel').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,o=it(),mine=o&&tabOf(o)==tab,c=cur[tab],q=mine&&o.t=='card'&&K[o.kind];
   if(b.id=='pick'||b.id=='photo'){raw=b.id=='photo';return $('file').click()}
   if(b.id=='unslot'){o.src=[...(o.src||[])];o.src[act1]=null;commit();return panel()}
   if(d.pal){o.pal=+d.pal;delete o.th;commit();return panel()}
+  if(tidy&&d.pic){picked.has(d.pic)?picked.delete(d.pic):picked.add(d.pic);return panel()}
   if(d.pic){const p=pics.get(d.pic);
     if(o?.t=='ph'){if(!o.fig){o.src=p.id;delete o.crop}else{const a=p.img.naturalWidth/p.img.naturalHeight,b=o.w/o.h,w=(a>b?o.w:o.h*a)*.92,n={id:o.id,t:'img',src:p.id,x:o.x,y:o.y,r:0,w,h:w/a,edge:p.raw?'none':o.edge,col:o.hc,look:'flat'};S.items[S.items.indexOf(o)]=n}commit();if(mob.matches)sel=null,openSide(false);return panel()}
     if(q?.s){o.src=[...(o.src||[])];for(let i=0;i<q.s;i++)o.src[i]??=null;o.src[act1]=p.id;if(o.crops)o.crops=o.crops.map((v,i)=>i==act1?null:v);act1=(act1+1)%q.s;commit();return panel()}
     const f=(S.kind=='diary'?300:S.size?380:300)/Math.max(p.img.naturalWidth,p.img.naturalHeight),n={t:'img',src:p.id,w:p.img.naturalWidth*f,h:0,edge:p.raw?'none':cur.pic.edge,ew:cur.pic.ew,col:cur.pic.col};setLook(n,p.raw?'pola':cur.pic.look=='pola'?'flat':cur.pic.look);return add(n)}
   if(d.rm){rmPic(d.rm);return panel()}
-  if(d.cat){cat=d.cat;return panel()}
+  if(d.cat){cat=d.cat;picked.clear();return panel()}
+  if('newcat' in d)return askName('새 분류','',n=>{cat=newCat(n);picked.clear();panel()});
+  if('rmp' in d){if(!d.ok){d.ok=1;b.textContent='한 번 더 누르면 삭제';return}picked.forEach(i=>{rmPic(i);delete cats.map[i]});putCats();picked.clear();return panel()}
+  if('mv' in d)return askMove();
+  if('ren' in d){const c=cats.list.find(c=>c.id==cat);return askName('분류 이름 바꾸기',c.n,n=>{c.n=n;putCats();panel()})}
+  if('rmc' in d){if(!d.ok){d.ok=1;b.textContent='한 번 더 누르면 없어집니다';return}cats.list=cats.list.filter(c=>c.id!=cat);for(const i in cats.map)if(cats.map[i]==cat)delete cats.map[i];putCats();cat='mine';picked.clear();return panel()}
   if(d.pg){if(d.pg!=sfx)load1(D,'s',d.pg);return}
   if(d.do)return $(d.do).click();
   if(d.th){stop();S.theme=+d.th;commit();chrome();return panel()}
@@ -926,15 +943,15 @@ function pieces(d,w,h,split){
     for(let v=0;v<H;v++)for(let u=0;u<W;u++)if(lb[((v+y0)/G|0)*gw+((u+x0)/G|0)]==r.i){const s=((v+y0)*w+u+x0)*4,t=(v*W+u)*4;for(let k=0;k<4;k++)o.data[t+k]=a[s+k]}
     x.putImageData(o,0,0);return c});
 }
-function finish(c){const f=Math.min(1,1000/Math.max(c.width,c.height)),o=mk(c.width*f,c.height*f),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return new Promise(r=>o.toBlob(r,'image/png'))}
+function finish(c){const f=Math.min(1,1000/Math.max(c.width,c.height)),o=mk(c.width*f,c.height*f),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,o.width,o.height);return new Promise(r=>o.toBlob(r,'image/webp',.92))}
 $('file').onchange=async()=>{
-  const fs=[...$('file').files],R=raw;$('file').value='';if(!fs.length)return;let n=0,bad=0;for(const i of ['pick','photo'])if($(i))$(i).disabled=true;
+  const fs=[...$('file').files],R=raw,into=isOwn(cat)?cat:'mine';$('file').value='';if(!fs.length)return;let n=0,bad=0;for(const i of ['pick','photo'])if($(i))$(i).disabled=true;
   for(const f of fs){note=`그림을 불러오는 중입니다 (${fs.indexOf(f)+1}/${fs.length})`;if($('msg'))$('msg').textContent=note;await new Promise(r=>setTimeout(r,30));
     try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=mk(im.naturalWidth*k,im.naturalHeight*k),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
       let l=[c];if(!R){const d=x.getImageData(0,0,c.width,c.height);if(opt.cut)cutBg(d,c.width,c.height);l=pieces(d,c.width,c.height,opt.split)}
-      for(const p of l){const r={id:'p'+nid(),raw:R,blob:await finish(p)};await loadPic(r);n++;try{if(db)await rq(os('pic').put({id:r.id,raw:R,blob:r.blob}))}catch{}}
+      for(const p of l){const r={id:'p'+nid(),raw:R,blob:await finish(p)};await loadPic(r);n++;if(into!='mine')cats.map[r.id]=into;try{if(db)await rq(os('pic').put({id:r.id,raw:R,blob:r.blob}))}catch{}}
     }catch{bad++}}
-  note=(R?`사진 ${n}장을 불러왔습니다.`:`스티커 ${n}개를 만들었습니다.`)+(bad?` 열지 못한 그림이 ${bad}개 있습니다.`:'')+(n?' 눌러서 넣으세요.':'');if($('pk').open)pkr();else{if(tab!='card'){tab='pic';cat='mine'}panel()}note='';
+  note=(R?`사진 ${n}장을 불러왔습니다.`:`스티커 ${n}개를 만들었습니다.`)+(bad?` 열지 못한 그림이 ${bad}개 있습니다.`:'')+(n?' 눌러서 넣으세요.':'');putCats();cat=into;if($('pk').open)pkr();else{if(tab!='card')tab='pic';panel()}note='';
 };
 
 /* 백업: 저장소에 있는 글·꾸미기·그림을 파일 하나로 묶는다 */
@@ -957,7 +974,7 @@ $('bki').onclick=async()=>{
   if(!bq)return $('bkf').click();const q=bq,b=$('bki');bq=null;b.textContent=bi0;b.disabled=true;say('불러오는 중입니다.');
   try{if(!db)throw 0;const P=q.pic.filter(p=>!(p.id.slice(2) in PIC&&p.id.startsWith('b_'))).map(p=>({id:p.id,raw:p.raw,...(p.hid?{hid:true}:{}),blob:unb64(p.d)})),mix=(a,c,e)=>{const L=[...(a||[]).filter(v=>!e(v)),...(c||[])],S1=new Set();const R=L.filter(v=>{const j=JSON.stringify(v);return!S1.has(j)&&S1.add(j)});return R.length?R:c};
     clearTimeout(keep.t);const t=db.transaction(['kv','pic'],'readwrite'),K1=t.objectStore('kv'),K2=t.objectStore('pic'),done=new Promise((y,n)=>{t.oncomplete=y;t.onerror=t.onabort=()=>n(t.error)});
-    for(let [k,v] of q.kv){if(k=='memo')v=mix(memo,v,m=>!m.t&&!m.p);if(k=='scenes')v=mix(scenes,v,c=>!c.a&&!c.b&&!c.bg);if(k=='mytpl')v=mix(mine0,v,()=>0);K1.put(v,k)}for(const p of P)K2.put(p);await done;
+    for(let [k,v] of q.kv){if(k=='memo')v=mix(memo,v,m=>!m.t&&!m.p);if(k=='scenes')v=mix(scenes,v,c=>!c.a&&!c.b&&!c.bg);if(k=='mytpl')v=mix(mine0,v,()=>0);if(k=='cats')v={list:[...cats.list.filter(c=>!v.list.some(q=>q.id==c.id)),...v.list],map:{...cats.map,...v.map}};K1.put(v,k)}for(const p of P)K2.put(p);await done;
     days.clear();mood.clear();sched.clear();shots.clear();pics.clear();sel=null;mi=si=0;const D1=q.kv.map(k=>k[0]).filter(k=>k.startsWith('d:')).map(k=>k.slice(2,12)).sort().at(-1);if(D1&&!q.kv.some(k=>k[0].startsWith('d:'+D)))D=D1;
     await boot();say(`불러왔습니다. 페이지 ${days.size}장이 있습니다.`)
   }catch{say('불러오지 못했습니다. 저장 공간이 부족하거나 파일이 손상됐을 수 있습니다. 원래 있던 내용은 그대로입니다.')}
