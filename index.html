@@ -771,7 +771,7 @@ function pill(){
   if(sy.on)$('gda').textContent=`${sy.mail}`+(sy.at?` · 마지막으로 맞춘 때: ${ago(sy.at)}`:'');
   $('gst').textContent=stat||(!sy.on?'':off?'연결이 끊겼습니다. 다시 연결하면 그동안 꾸민 것이 올라갑니다':left()?'곧 올라갑니다':'모두 저장되어 있습니다');
   $('gout').hidden=!sy.on;$('gdel').hidden=!sy.on||off||busy||left()>0}
-async function shelf(){const L=(db&&await rq(os('kv','readonly').get(LAB)))||[];$('gold').hidden=!L.length;$('gol').innerHTML=L.map((o,i)=>`<div class="gr"><canvas width="90" height="120"></canvas><span>${o.k.slice(2,12)}<br>${ago(o.at)}에 밀려남</span><button data-gb="${i}">되살리기</button></div>`).join('');
+async function shelf(){const L=(db&&await rq(os('kv','readonly').get(LAB)))||[];$('gold').hidden=!L.length;$('gol').innerHTML=L.map((o,i)=>`<div class="gr"><canvas width="90" height="120"></canvas><span>${o.k.slice(2,12)}<br>${ago(o.at)} 밀려남</span><button data-gb="${i}">되살리기</button></div>`).join('');
   L.forEach((o,i)=>{const c=$('gol').children[i].querySelector('canvas');try{paste(c,shot('old'+o.at+i,o.v,90,120))}catch{}});
   $('gol').onclick=async e=>{const b=e.target.closest('[data-gb]');if(!b)return;const o=L[+b.dataset.gb],q=o.k.slice(2);stop();clearTimeout(keep.t);const now=days.get(q),M=L.filter(x=>x!=o);if(now!=null)M.unshift({k:o.k,v:now,at:Date.now()});await setKv(LAB,M);await setKv(o.k,o.v);days.set(q,o.v);mark(o.k);$('gd').close();load1(q.slice(0,10),q.endsWith('#b')?'b':'s',q.slice(10));toast('되살렸습니다')}}
 if(GID){
