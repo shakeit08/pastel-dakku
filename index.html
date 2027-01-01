@@ -1301,7 +1301,7 @@ $('panel').onclick=e=>{
   if(d.pg){if(d.pg!=sfx)load1(D,'s',d.pg);return}
   if(d.do)return $(d.do).click();
   if(d.th){stop();S.theme=+d.th;commit();chrome();return panel()}
-  if(b.id=='delp'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='한 번 더 누르면 삭제됩니다';return}return delPage()}
+  if(b.id=='delp'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='정말 삭제?';return}return delPage()}
   if(b.id=='addb')return add({t:'body',lock:1,text:'',w:460,h:260,fs:34,...cur.body});
   if(b.id=='addp')return add({t:'ph',fill:'#f1eef6',w:380,h:280});
   if(b.id=='savet'){const q=JSON.parse(JSON.stringify(S)),dy=day();delete q.free;q.items.forEach(i=>{if(i.t=='body'&&i.text!=dy)i.text='';if(i.t=='ph'){i.src=null;delete i.crop}if(i.t=='card'){if(i.src)i.src=[];delete i.crops;if(i.kind=='star')i.v=0;delete i.done}});
