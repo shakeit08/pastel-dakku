@@ -14,6 +14,7 @@
 <style>
 @font-face{font-family:RetroWin;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:RetroWin;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:ChosunGu;src:url(https://cdn.jsdelivr.net/npm/@noonnu/chosun-gu@0.1.0/fonts/chosungu-normal.woff) format("woff");font-display:swap}
 @font-face{font-family:LeeSeoyun;src:url(https://cdn.jsdelivr.net/npm/@noonnu/lee-seoyun@0.1.0/fonts/leeseoyun-normal.woff) format("woff");font-display:swap}
 @font-face{font-family:PrettyNight;src:url(https://cdn.jsdelivr.net/npm/@noonnu/cafe24-oneprettynight@0.1.0/fonts/cafe24oneprettynight-normal.woff) format("woff");font-display:swap}
 @font-face{font-family:LINESeed;src:url(https://cdn.jsdelivr.net/npm/@kfonts/line-seed-sans-kr@0.1.0/LINESeedKR-Bd.woff2) format("woff2");font-display:swap}
@@ -224,8 +225,8 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Mat
 const COL=[['딸기우유','#fdeaf0','#f8c8d6','#e98aa6'],['민트','#e4f8f3','#b9ebe0','#62bfae'],['하늘','#e6f3ff','#b9ddfb','#70aee6'],['레몬','#fffbe3','#fdf0b0','#e8c64e'],['라벤더','#eeeefe','#cdd0f8','#8f94e0'],['복숭아','#fff0e6','#fbcdb0','#ef9170'],['토마토','#ffe7e4','#f6a79d','#dd5647'],['흰색','#ffffff','#ebe9f3','#bdb8cc'],['초코','#f3e8e3','#b9958b','#6e4a45'],['먹색','#e2e0e8','#77728a','#3b374a']];
 const PAT=[['gingham','깅엄 체크'],['plaid','파스텔 체크'],['dot','땡땡이'],['check','바둑판'],['stripe','줄무늬'],['diag','사선'],['heart','하트'],['star','별'],['grid','모눈'],['line','줄노트'],['tone','망점'],['grad','그라데이션'],['block','색 조각'],['plain','무지']];
 const SHAPE=[['round','둥근 네모'],['square','네모'],['tab','스티치 라벨'],['scallop','물결 테두리'],['torn','찢은 종이'],['bubble','말풍선'],['ticket','티켓'],['circle','동그라미'],['heart','하트'],['win','옛날 창'],['paint','옛날 그림판']];
-const FONT=['LeeSeoyun','PrettyNight','Pretendard','LINESeed','Gowun Dodum','Gowun Batang','MaruBuri','RIDIBatang','Gmarket','ClassicType','Ssurround','Montserrat'];
-const FN=['이서윤 손글씨','고운밤 손글씨','프리텐다드','라인시드','고운돋움','고운바탕','마루부리','리디바탕','지마켓산스','클래식타입','써라운드','Montserrat'];
+const FONT=['LeeSeoyun','PrettyNight','Pretendard','ChosunGu','LINESeed','Gowun Dodum','Gowun Batang','MaruBuri','RIDIBatang','Gmarket','ClassicType','Ssurround','Montserrat'];
+const FN=['이서윤 손글씨','고운밤 손글씨','프리텐다드','조선굴림','라인시드','고운돋움','고운바탕','마루부리','리디바탕','지마켓산스','클래식타입','써라운드','Montserrat'];
 /* 예전 글씨체 이름은 새 글씨체로 바꿔 읽는다 */
 const OLD={Gaegu:'LeeSeoyun',Galmuri11:'ClassicType',Jua:'LINESeed','Hi Melody':'PrettyNight','Cute Font':'LINESeed','Gamja Flower':'LeeSeoyun','Nanum Pen Script':'LeeSeoyun','Single Day':'PrettyNight',Dongle:'Gowun Dodum','Black Han Sans':'Gmarket','Do Hyeon':'Gmarket','East Sea Dokdo':'PrettyNight','Yeon Sung':'MaruBuri','Abril Fatface':'ClassicType'};
 const LNC=['#ece4e6','#dfe3ea','#f8c8d6','#b9ddfb','#b9ebe0','#fdf0b0','#cdd0f8','#fbcdb0','#a9a5b4','#45415f'];
